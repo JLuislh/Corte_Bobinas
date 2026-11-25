@@ -23,6 +23,8 @@ volatile unsigned long delay_at_start2_ms = 0;
 
 volatile float autoDistance_inches = 0.4;
 volatile float autoDistance2_inches = 0.4;
+volatile float retract_inches = 0;
+volatile float retract2_inches = 0;
 volatile bool goingForward = true;
 volatile int motor1_direction_multiplier = 1;
 volatile bool goingForward2 = true;
@@ -85,25 +87,24 @@ static uint64_t stepPeriod2() {
     return (currentState2 == HOMING_FINE2) ? (uint64_t)motor2_speed_us * 2 : (uint64_t)motor2_speed_us;
 }
 
-// Motor 1: adelante = DIR LOW
+// Sentido: DIRx_FORWARD_LEVEL en config.h
 static void setDir1(bool forward) {
     goingForward = forward;
     motor1_direction_multiplier = forward ? 1 : -1;
-    digitalWrite(DIR_PIN, forward ? LOW : HIGH);
+    digitalWrite(DIR_PIN, forward ? DIR1_FORWARD_LEVEL : !DIR1_FORWARD_LEVEL);
 }
-// Motor 2: adelante = DIR HIGH
 static void setDir2(bool forward) {
     goingForward2 = forward;
     motor2_direction_multiplier = forward ? 1 : -1;
-    digitalWrite(DIR2_PIN, forward ? HIGH : LOW);
+    digitalWrite(DIR2_PIN, forward ? DIR2_FORWARD_LEVEL : !DIR2_FORWARD_LEVEL);
 }
 
+// CL42T vía ULN2003: GPIO HIGH = opto ENA encendido = driver deshabilitado
 static void enable1(bool on) {
     digitalWrite(ENABLE_PIN, on ? LOW : HIGH);
 }
 static void enable2(bool on) {
     digitalWrite(ENABLE2_PIN, on ? LOW : HIGH);
-    digitalWrite(SLEEP2_PIN, on ? HIGH : LOW);
 }
 
 void updateStepTimer(bool enable) {
@@ -178,6 +179,14 @@ static bool inCycle1() {
 static bool inCycle2() {
     return currentState2 == RUNNING2 || currentState2 == WAIT_SYNC_END2 || currentState2 == WAIT_SYNC_START2 ||
            currentState2 == PAUSE_AT_END2 || currentState2 == PAUSE_AT_START2;
+}
+
+// Punto bajo del ciclo (pasos desde el cero): dist - retroceso, o 0 si el retroceso
+// es 0 o mayor/igual que la distancia
+static long cycleLow(float dist, float retract, float stepsPerUnit) {
+    long d = (long)(dist * stepsPerUnit);
+    long r = (long)(retract * stepsPerUnit);
+    return (r <= 0 || r >= d) ? 0 : d - r;
 }
 
 // --- COMANDOS ---
@@ -400,11 +409,10 @@ void handleMotor() {
         unsigned long dur = (currentState == PAUSE_AT_END) ? delay_at_end_ms : delay_at_start_ms;
         if ((micros() - pauseStartTime) >= dur * 1000UL) {
             bool forward = (currentState == PAUSE_AT_START);
-            if (forward) {
-                // Recalcular con la distancia actual (permite cambiarla en caliente)
-                currentPosition_steps = 0;
-                targetPosition_steps = (long)(autoDistance_inches * steps_per_unit_m1);
-            }
+            // Recalcular con los valores actuales (permite cambiarlos en caliente).
+            // La posición se cuenta desde el cero: adelante hasta dist, atrás hasta dist - retroceso.
+            targetPosition_steps = forward ? (long)(autoDistance_inches * steps_per_unit_m1)
+                                           : cycleLow(autoDistance_inches, retract_inches, steps_per_unit_m1);
             setDir1(forward);
             currentState = RUNNING;
             updateStepTimer(true);
@@ -418,7 +426,7 @@ void handleMotor() {
                 updateStepTimer(false);
                 currentState = WAIT_SYNC_END;
             }
-        } else if (currentPosition_steps <= 0) {
+        } else if (currentPosition_steps <= targetPosition_steps) {
             updateStepTimer(false);
             currentState = WAIT_SYNC_START;
         }
@@ -502,10 +510,8 @@ void handleMotor2() {
         unsigned long dur = (currentState2 == PAUSE_AT_END2) ? delay_at_end2_ms : delay_at_start2_ms;
         if ((micros() - pauseStartTime2) >= dur * 1000UL) {
             bool forward = (currentState2 == PAUSE_AT_START2);
-            if (forward) {
-                currentPosition2_steps = 0;
-                targetPosition2_steps = (long)(autoDistance2_inches * steps_per_unit_m2);
-            }
+            targetPosition2_steps = forward ? (long)(autoDistance2_inches * steps_per_unit_m2)
+                                            : cycleLow(autoDistance2_inches, retract2_inches, steps_per_unit_m2);
             setDir2(forward);
             currentState2 = RUNNING2;
             updateStepTimer2(true);
@@ -519,7 +525,7 @@ void handleMotor2() {
                 updateStepTimer2(false);
                 currentState2 = WAIT_SYNC_END2;
             }
-        } else if (currentPosition2_steps <= 0) {
+        } else if (currentPosition2_steps <= targetPosition2_steps) {
             updateStepTimer2(false);
             currentState2 = WAIT_SYNC_START2;
         }

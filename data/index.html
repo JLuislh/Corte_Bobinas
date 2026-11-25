@@ -103,11 +103,18 @@
         </div>
         <button class="btn-home" onclick="fetch('/homing')">🏠 HOMING MOTOR 1 (PRECISO)</button>
         
-        <label>Distancia de ciclo (inches):</label>
+        <label>Distancia de ciclo (inches, desde el cero):</label>
         <div class="input-group">
             <button onclick="decrement('dist1', parseFloat(document.getElementById('dist1').step))">−</button>
             <input type="number" id="dist1" step="0.001" min="0" value="0.4">
             <button onclick="increment('dist1', parseFloat(document.getElementById('dist1').step))">+</button>
+        </div>
+
+        <label>Retroceso (inches · 0 = regresa hasta el cero):</label>
+        <div class="input-group">
+            <button onclick="decrement('ret1', parseFloat(document.getElementById('ret1').step))">−</button>
+            <input type="number" id="ret1" step="0.001" min="0" value="0">
+            <button onclick="increment('ret1', parseFloat(document.getElementById('ret1').step))">+</button>
         </div>
 
         <label>Velocidad (µs por medio pulso · menor = más rápido):</label>
@@ -144,11 +151,18 @@
         </div>
         <button class="btn-home" onclick="fetch('/homingmotor2')">🏠 HOMING MOTOR 2 (PRECISO)</button>
         
-        <label>Distancia de ciclo (inches):</label>
+        <label>Distancia de ciclo (inches, desde el cero):</label>
         <div class="input-group">
             <button onclick="decrement('dist2', parseFloat(document.getElementById('dist2').step))">−</button>
             <input type="number" id="dist2" step="0.001" min="0" value="0.4">
             <button onclick="increment('dist2', parseFloat(document.getElementById('dist2').step))">+</button>
+        </div>
+
+        <label>Retroceso (inches · 0 = regresa hasta el cero):</label>
+        <div class="input-group">
+            <button onclick="decrement('ret2', parseFloat(document.getElementById('ret2').step))">−</button>
+            <input type="number" id="ret2" step="0.001" min="0" value="0">
+            <button onclick="increment('ret2', parseFloat(document.getElementById('ret2').step))">+</button>
         </div>
 
         <label>Velocidad (µs por medio pulso · menor = más rápido):</label>
@@ -182,10 +196,12 @@
         // Cargar configuraciones al inicio
         fetch('/getsettings').then(r => r.json()).then(data => {
             document.getElementById('dist1').value = data.dist1;
+            document.getElementById('ret1').value = data.ret1;
             document.getElementById('speed1').value = data.speed1;
             document.getElementById('delayStart1').value = data.delayStart1;
             document.getElementById('delayEnd1').value = data.delayEnd1;
             document.getElementById('dist2').value = data.dist2;
+            document.getElementById('ret2').value = data.ret2;
             document.getElementById('speed2').value = data.speed2;
             document.getElementById('delayStart2').value = data.delayStart2;
             document.getElementById('delayEnd2').value = data.delayEnd2;
@@ -279,10 +295,12 @@
         function guardarMemoria(num) {
             let data = {
                 dist1: document.getElementById('dist1').value,
+                ret1: document.getElementById('ret1').value,
                 speed1: document.getElementById('speed1').value,
                 delayStart1: document.getElementById('delayStart1').value,
                 delayEnd1: document.getElementById('delayEnd1').value,
                 dist2: document.getElementById('dist2').value,
+                ret2: document.getElementById('ret2').value,
                 speed2: document.getElementById('speed2').value,
                 delayStart2: document.getElementById('delayStart2').value,
                 delayEnd2: document.getElementById('delayEnd2').value
@@ -301,10 +319,12 @@
             .then(r => r.json())
             .then(data => {
                 document.getElementById('dist1').value = data.dist1;
+                document.getElementById('ret1').value = data.ret1 ?? 0;   // memorias viejas no lo tienen
                 document.getElementById('speed1').value = data.speed1;
                 document.getElementById('delayStart1').value = data.delayStart1;
                 document.getElementById('delayEnd1').value = data.delayEnd1;
                 document.getElementById('dist2').value = data.dist2;
+                document.getElementById('ret2').value = data.ret2 ?? 0;
                 document.getElementById('speed2').value = data.speed2;
                 document.getElementById('delayStart2').value = data.delayStart2;
                 document.getElementById('delayEnd2').value = data.delayEnd2;
@@ -312,6 +332,8 @@
                 // Actualizar variables en el servidor
                 fetch('/setdist1?val=' + data.dist1);
                 fetch('/setdist2?val=' + data.dist2);
+                fetch('/setretract1?val=' + document.getElementById('ret1').value);
+                fetch('/setretract2?val=' + document.getElementById('ret2').value);
                 // Disparar eventos change para velocidad y pausas
                 document.getElementById('speed1').dispatchEvent(new Event('change'));
                 document.getElementById('delayStart1').dispatchEvent(new Event('change'));
@@ -335,6 +357,8 @@
 
         document.getElementById('dist1').onchange = function() { fetch('/setdist1?val=' + this.value); };
         document.getElementById('dist2').onchange = function() { fetch('/setdist2?val=' + this.value); };
+        document.getElementById('ret1').onchange = function() { fetch('/setretract1?val=' + this.value); };
+        document.getElementById('ret2').onchange = function() { fetch('/setretract2?val=' + this.value); };
 
         // --- WebSocket para actualizaciones en tiempo real ---
         var ws;

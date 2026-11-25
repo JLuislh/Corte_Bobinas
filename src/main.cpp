@@ -42,6 +42,15 @@ static QueueHandle_t cmdQueue = nullptr;
 // y loop() completa el paro después de procesar la cola, así siempre gana.
 static volatile bool estopRequested = false;
 
+// --- MOTOR AC 110 V (relé de estado sólido) ---
+static bool acMotorOn = false;
+
+static void setAcMotor(bool on) {
+    acMotorOn = on;
+    digitalWrite(AC_MOTOR_PIN, on ? HIGH : LOW);
+    Serial.println(on ? "Motor AC encendido" : "Motor AC apagado");
+}
+
 static void requestEmergencyStop() {
     emergencyStop = true;
     estopRequested = true;
@@ -112,6 +121,7 @@ void sendMotorPositions() {
     JsonDocument doc;
     doc["pos1"] = (float)currentPosition_steps / steps_per_unit_m1;
     doc["pos2"] = (float)currentPosition2_steps / steps_per_unit_m2;
+    doc["ac"] = acMotorOn;
 
     String jsonString;
     serializeJson(doc, jsonString);
@@ -133,15 +143,21 @@ unsigned long lastStartPress = 0;
 unsigned long lastStopPress = 0;
 unsigned long lastEmergencyPress = 0;
 unsigned long lastHomePress = 0;
+unsigned long lastAcPress = 0;
 const unsigned long debounceDelay = 200;
 bool lastStartState = HIGH;
 bool lastStopState = HIGH;
 bool lastEmergencyState = HIGH;
 bool lastHomeState = HIGH;
+bool lastAcState = HIGH;
 
 static bool otaStarted = false;
 
 void setup() {
+    // Relé del motor AC apagado antes que cualquier otra cosa
+    digitalWrite(AC_MOTOR_PIN, LOW);
+    pinMode(AC_MOTOR_PIN, OUTPUT);
+
     Serial.begin(115200);
 
     cmdQueue = xQueueCreate(16, sizeof(Command));
@@ -159,28 +175,29 @@ void setup() {
     pinMode(STEP2_PIN, OUTPUT);
     pinMode(DIR2_PIN, OUTPUT);
     pinMode(LIMIT_SWITCH2_PIN, INPUT_PULLUP);
+    digitalWrite(ENABLE_PIN, HIGH);     // nivel antes de pinMode: sin pulso de habilitación
     pinMode(ENABLE_PIN, OUTPUT);
-    digitalWrite(ENABLE_PIN, HIGH);
-    pinMode(ENABLE2_PIN, OUTPUT);
     digitalWrite(ENABLE2_PIN, HIGH);
-    pinMode(SLEEP2_PIN, OUTPUT);
-    digitalWrite(SLEEP2_PIN, LOW);
+    pinMode(ENABLE2_PIN, OUTPUT);
 
     pinMode(START_BUTTON_PIN, INPUT_PULLUP);
     pinMode(STOP_BUTTON_PIN, INPUT_PULLUP);
     pinMode(EMERGENCY_STOP_PIN, INPUT_PULLUP);
     pinMode(HOME_BUTTON_PIN, INPUT_PULLUP);
+    pinMode(AC_BUTTON_PIN, INPUT_PULLUP);
 
     // 3. Valores guardados
     currentPosition_steps = pref.getLong("pos1", 0);
     motor_speed_us = pref.getInt("speed1", 400);
     autoDistance_inches = pref.getFloat("dist1", 0.4);
+    retract_inches = pref.getFloat("ret1", 0);
     delay_at_end_ms = pref.getULong("delayEnd1", 0);
     delay_at_start_ms = pref.getULong("delayStart1", 0);
 
     currentPosition2_steps = pref.getLong("pos2", 0);
     motor2_speed_us = pref.getInt("speed2", 800);
     autoDistance2_inches = pref.getFloat("dist2", 0.4);
+    retract2_inches = pref.getFloat("ret2", 0);
     delay_at_end2_ms = pref.getULong("delayEnd2", 0);
     delay_at_start2_ms = pref.getULong("delayStart2", 0);
 
@@ -206,6 +223,7 @@ void setup() {
     ArduinoOTA.setHostname("Corte-Bobinas-OTA");
     ArduinoOTA.onStart([]() {
         emergencyStopAll();  // nunca actualizar con motores en movimiento
+        digitalWrite(AC_MOTOR_PIN, LOW);
         Serial.println("\n\n=== Actualizando por OTA ===");
     });
     ArduinoOTA.onEnd([]() {
@@ -227,10 +245,12 @@ void setup() {
     server.on("/getsettings", HTTP_GET, [](AsyncWebServerRequest *request) {
         JsonDocument doc;
         doc["dist1"] = autoDistance_inches;
+        doc["ret1"] = retract_inches;
         doc["speed1"] = motor_speed_us;
         doc["delayEnd1"] = delay_at_end_ms;
         doc["delayStart1"] = delay_at_start_ms;
         doc["dist2"] = autoDistance2_inches;
+        doc["ret2"] = retract2_inches;
         doc["speed2"] = motor2_speed_us;
         doc["delayEnd2"] = delay_at_end2_ms;
         doc["delayStart2"] = delay_at_start2_ms;
@@ -331,6 +351,22 @@ void setup() {
         if (request->hasArg("val")) {
             autoDistance2_inches = request->arg("val").toFloat();
             pref.putFloat("dist2", autoDistance2_inches);
+        }
+        request->send(200, "text/plain", "OK");
+    });
+
+    // --- RETROCESO DEL CICLO (0 = regresa hasta el cero; se aplica al llegar al final) ---
+    server.on("/setretract1", HTTP_GET, [](AsyncWebServerRequest *request) {
+        if (request->hasArg("val")) {
+            retract_inches = max(0.0f, request->arg("val").toFloat());
+            pref.putFloat("ret1", retract_inches);
+        }
+        request->send(200, "text/plain", "OK");
+    });
+    server.on("/setretract2", HTTP_GET, [](AsyncWebServerRequest *request) {
+        if (request->hasArg("val")) {
+            retract2_inches = max(0.0f, request->arg("val").toFloat());
+            pref.putFloat("ret2", retract2_inches);
         }
         request->send(200, "text/plain", "OK");
     });
@@ -466,11 +502,20 @@ void loop() {
     }
     lastHomeState = homeRead;
 
+    // Botón del motor AC: cada pulsación enciende / apaga
+    bool acRead = digitalRead(AC_BUTTON_PIN);
+    if (acRead == LOW && lastAcState == HIGH && (now - lastAcPress > debounceDelay)) {
+        lastAcPress = now;
+        setAcMotor(!acMotorOn);
+    }
+    lastAcState = acRead;
+
     // --- Comandos web; el paro de emergencia se aplica al final para que siempre gane ---
     processCommands();
     if (estopRequested) {
         estopRequested = false;
         emergencyStopAll();
+        setAcMotor(false);
     }
 
     handleMotor();

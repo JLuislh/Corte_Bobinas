@@ -7,3 +7,5 @@
 .agents/
 skills-lock.json
 include/secrets.h
+hardware/pcb/.venv/
+hardware/pcb/__pycache__/
