@@ -35,12 +35,14 @@
 
 // --- RESOLUCIÓN (pasos por pulgada) ---
 // Si cambias los pulsos por vuelta (PPR) en los DIP del CL42T, cambia el valor en la misma proporción.
-// Motor 1: tornillo de 5 mm/vuelta, CL42T a 1600 PPR -> 1600 × 25.4 / 5
-const float steps_per_unit_m1 = 8128.0;
+// Los dos CL42T a 6400 PPR (perilla 4 + SW 1, 2, 4 en ON).
+// Motor 1: tornillo de 5 mm/vuelta -> PPR × 25.4 / 5 = 6400 × 5.08
+//          1600 PPR = 8128 · 3200 PPR = 16256 · 6400 PPR = 32512
+const float steps_per_unit_m1 = 32512.0;
 // Motor 2: piñón de 16 dientes módulo 1.5 sobre cremallera: π × 1.5 × 16 = 75.398 mm/vuelta
-//          -> PPR × 25.4 / (24π). Con el CL42T a 1600 PPR = 539.0045 (0.0019" por paso).
-//          800 PPR = 269.502 · 3200 PPR = 1078.009 · 6400 PPR = 2156.018
-const float steps_per_unit_m2 = 539.0045;
+//          -> PPR × 25.4 / (24π). Con el CL42T a 6400 PPR = 2156.018 (0.00046" por paso).
+//          800 PPR = 269.502 · 1600 PPR = 539.0045 · 3200 PPR = 1078.009
+const float steps_per_unit_m2 = 2156.018;
 
 // --- SENTIDO ---
 // Nivel del GPIO DIR que mueve el motor HACIA ADELANTE (alejándose del final de carrera).

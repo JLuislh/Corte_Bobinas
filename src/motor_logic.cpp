@@ -47,8 +47,9 @@ static volatile unsigned long lastFastKeep1 = 0;
 static volatile unsigned long lastFastKeep2 = 0;
 static const unsigned long FAST_MOVE_TIMEOUT_MS = 1000;
 
-static const long HOMING_BACKOFF_STEPS_M1 = 500;
-static const long HOMING_BACKOFF_STEPS_M2 = 300;
+// Margen tras liberar el final de carrera (en pasos a 6400 PPR: ~1.6 mm M1, ~14 mm M2, igual que antes a 1600)
+static const long HOMING_BACKOFF_STEPS_M1 = 2000;
+static const long HOMING_BACKOFF_STEPS_M2 = 1200;
 
 // --- INTERRUPCIONES ---
 // Cada disparo del timer alterna STEP: un paso completo = 2 disparos (2 × speed_us)

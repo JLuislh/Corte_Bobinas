@@ -53,8 +53,9 @@ Motor control is **interrupt-driven** using ESP32 hardware timers:
 - Homing is three-phase: fast approach → backoff → slow fine search
 
 **Step resolutions** (defined in `config.h`):
-- Motor 1: 8128 steps/unit
-- Motor 2: 539.0045 steps/unit (rack, 16T module-1.5 pinion, CL42T at 1600 PPR)
+- Both CL42T at 6400 PPR (scale these and `HOMING_BACKOFF_STEPS_*` if the DIP PPR changes)
+- Motor 1: 32512 steps/unit (5 mm/rev screw)
+- Motor 2: 2156.018 steps/unit (rack, 16T module-1.5 pinion)
 
 ### Web Interface & API
 

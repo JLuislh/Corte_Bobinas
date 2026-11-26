@@ -34,6 +34,7 @@ Si algo falla, no genera nada.
 | `esquema.svg`, `netlist.txt` | Diagrama eléctrico y conexiones |
 | `conexiones_esp32.pdf` / `.png` | Pines del ESP32: antes y ahora, para recablear pruebas (`conexiones.py`) |
 | `protoboard_sin_uln.pdf` / `.png` | Protoboard sin ULN2003: CL42T en cátodo común, mismo firmware (`protoboard.py`) |
+| `protoboard_uln2803.pdf` / `.png` | Protoboard con ULN2803: mismos canales que la placa, ánodo común (`protoboard_uln2803.py`) |
 
 Los DXF son R2010 en pulgadas (`$INSUNITS = 1`), con LWPOLYLINE cerradas, y tienen estas capas:
 - `AISLAMIENTO`: lo único que se graba (relleno par-impar).
