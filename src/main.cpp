@@ -216,6 +216,10 @@ void setup() {
     //    aunque no haya red. La conexión y el OTA se completan desde loop().
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
+    if (!WiFi.config(IPAddress(WIFI_STATIC_IP), IPAddress(WIFI_GATEWAY),
+                     IPAddress(WIFI_SUBNET), IPAddress(WIFI_DNS))) {
+        Serial.println("Error configurando IP fija; se usará DHCP");
+    }
     WiFi.begin(WIFI_SSID, WIFI_PW);
     Serial.println("Conectando a WiFi (en segundo plano)...");
 
@@ -463,6 +467,12 @@ void loop() {
         Serial.println("OTA activado - Actualizable por WiFi");
     }
     if (otaStarted) ArduinoOTA.handle();
+    static unsigned long lastWifiLog = 0;
+    if (WiFi.status() != WL_CONNECTED && now - lastWifiLog >= 5000) {
+        lastWifiLog = now;
+        // 1 = SSID no encontrado, 4 = fallo de conexión (clave), 6 = desconectado
+        Serial.printf("WiFi sin conexión (estado %d)\n", WiFi.status());
+    }
 
     ws.cleanupClients();
     static unsigned long lastWsSendTime = 0;

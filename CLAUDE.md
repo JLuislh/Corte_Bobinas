@@ -17,7 +17,7 @@ platformio run
 # Upload via USB (COM3)
 platformio run --target upload
 
-# Upload via OTA (WiFi, target IP: 192.168.1.186)
+# Upload via OTA (WiFi, target IP: 192.168.1.100, static IP set in config.h)
 platformio run --env esp32dev-ota --target upload
 
 # Upload filesystem (web UI to LittleFS)

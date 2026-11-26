@@ -33,6 +33,12 @@
 // Credenciales en include/secrets.h (no versionado). Ver secrets.example.h
 #include "secrets.h"
 
+// IP fija (red 192.168.1.x)
+#define WIFI_STATIC_IP   192, 168, 1, 100
+#define WIFI_GATEWAY     192, 168, 1, 1
+#define WIFI_SUBNET      255, 255, 255, 0
+#define WIFI_DNS         192, 168, 1, 1
+
 // --- RESOLUCIÓN (pasos por pulgada) ---
 // Si cambias los pulsos por vuelta (PPR) en los DIP del CL42T, cambia el valor en la misma proporción.
 // Los dos CL42T a 6400 PPR (perilla 4 + SW 1, 2, 4 en ON).
