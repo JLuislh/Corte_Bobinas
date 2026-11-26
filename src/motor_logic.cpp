@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include "motor_logic.h"
 #include "config.h"
+#include "soc/gpio_struct.h"
 
 // --- DEFINICIÓN REAL DE VARIABLES ---
 hw_timer_t *stepTimer = NULL;
@@ -51,6 +52,15 @@ static const unsigned long FAST_MOVE_TIMEOUT_MS = 1000;
 static const long HOMING_BACKOFF_STEPS_M1 = 2000;
 static const long HOMING_BACKOFF_STEPS_M2 = 1200;
 
+// --- FINALES DE CARRERA EN LA ISR ---
+// Durante el homing (fases hacia el sensor) la ISR lee el final de carrera antes de cada paso
+// y deja de dar pasos en cuanto se activa, sin esperar a loop() (WiFi, NVS o la web pueden
+// retrasarlo varios ms). loop() ve el flag y hace la transición de fase.
+static volatile bool limit1Hit = false;
+static volatile bool limit2Hit = false;
+static inline bool IRAM_ATTR limit1Raw() { return (GPIO.in >> LIMIT_SWITCH_PIN) & 1; }      // NC: HIGH = activado
+static inline bool IRAM_ATTR limit2Raw() { return !((GPIO.in >> LIMIT_SWITCH2_PIN) & 1); }  // NO: LOW = activado
+
 // --- INTERRUPCIONES ---
 // Cada disparo del timer alterna STEP: un paso completo = 2 disparos (2 × speed_us)
 
@@ -61,6 +71,10 @@ void IRAM_ATTR onStepTimer() {
         stepHigh = false;
         currentPosition_steps += motor1_direction_multiplier;
     } else {
+        if ((currentState == HOMING || currentState == HOMING_FINE) && (limit1Hit || limit1Raw())) {
+            limit1Hit = true;
+            return;
+        }
         digitalWrite(STEP_PIN, HIGH);
         stepHigh = true;
     }
@@ -73,6 +87,10 @@ void IRAM_ATTR onStepTimer2() {
         step2High = false;
         currentPosition2_steps += motor2_direction_multiplier;
     } else {
+        if ((currentState2 == HOMING2 || currentState2 == HOMING_FINE2) && (limit2Hit || limit2Raw())) {
+            limit2Hit = true;
+            return;
+        }
         digitalWrite(STEP2_PIN, HIGH);
         step2High = true;
     }
@@ -269,6 +287,7 @@ bool homingMotor1() {
     if (currentState != IDLE) return false;
     emergencyStop = false;
     m1BackoffCleared = false;
+    limit1Hit = false;
     currentPosition_steps = 0;
     targetPosition_steps = 0;
     beginMotion1(HOMING, false);
@@ -278,6 +297,7 @@ bool homingMotor2() {
     if (currentState2 != IDLE2) return false;
     emergencyStop = false;
     m2BackoffCleared = false;
+    limit2Hit = false;
     currentPosition2_steps = 0;
     targetPosition2_steps = 0;
     beginMotion2(HOMING2, false);
@@ -370,11 +390,12 @@ void handleMotor() {
 
     switch (currentState) {
     case HOMING:  // Fase 1: rápido hacia el sensor
-        if (homeSwitch) {
+        if (homeSwitch || limit1Hit) {
             updateStepTimer(false);
             currentPosition_steps = 0;
             m1BackoffCleared = false;
             currentState = HOMING_BACKOFF;
+            limit1Hit = false;  // después del cambio de fase: la ISR ya no lo vuelve a poner
             setDir1(true);
             updateStepTimer(true);
         }
@@ -391,6 +412,7 @@ void handleMotor() {
             updateStepTimer(false);
             m1BackoffCleared = false;
             currentPosition_steps = 0;
+            limit1Hit = false;
             currentState = HOMING_FINE;  // stepPeriod1() aplica media velocidad
             setDir1(false);
             updateStepTimer(true);
@@ -398,7 +420,8 @@ void handleMotor() {
         break;
 
     case HOMING_FINE:  // Fase 3: lento hacia el sensor
-        if (homeSwitch) {
+        if (homeSwitch || limit1Hit) {
+            limit1Hit = false;
             haltMotor1();
             currentPosition_steps = 0;
             Serial.println("Motor 1 homing preciso completado");
@@ -471,11 +494,12 @@ void handleMotor2() {
 
     switch (currentState2) {
     case HOMING2:
-        if (homeSwitch) {
+        if (homeSwitch || limit2Hit) {
             updateStepTimer2(false);
             currentPosition2_steps = 0;
             m2BackoffCleared = false;
             currentState2 = HOMING_BACKOFF2;
+            limit2Hit = false;  // después del cambio de fase: la ISR ya no lo vuelve a poner
             setDir2(true);
             updateStepTimer2(true);
         }
@@ -492,6 +516,7 @@ void handleMotor2() {
             updateStepTimer2(false);
             m2BackoffCleared = false;
             currentPosition2_steps = 0;
+            limit2Hit = false;
             currentState2 = HOMING_FINE2;
             setDir2(false);
             updateStepTimer2(true);
@@ -499,7 +524,8 @@ void handleMotor2() {
         break;
 
     case HOMING_FINE2:
-        if (homeSwitch) {
+        if (homeSwitch || limit2Hit) {
+            limit2Hit = false;
             haltMotor2();
             currentPosition2_steps = 0;
             Serial.println("Motor 2 homing preciso completado");

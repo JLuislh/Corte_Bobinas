@@ -54,7 +54,7 @@ const float steps_per_unit_m2 = 2156.018;
 // Nivel del GPIO DIR que mueve el motor HACIA ADELANTE (alejándose del final de carrera).
 // Si un motor va al revés, cambia LOW <-> HIGH aquí (no inviertas cables del motor en un CL42T).
 #define DIR1_FORWARD_LEVEL LOW
-#define DIR2_FORWARD_LEVEL HIGH
+#define DIR2_FORWARD_LEVEL LOW
 
 // --- ESTADOS ---
 enum State { IDLE, RUNNING, RETURNING_HOME, HOMING, HOMING_BACKOFF, HOMING_FINE, MANUAL_MOVE, MANUAL_FAST_MOVE, PAUSE_AT_END, PAUSE_AT_START, WAIT_SYNC_END, WAIT_SYNC_START };
