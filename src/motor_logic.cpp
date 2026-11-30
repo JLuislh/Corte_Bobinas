@@ -61,6 +61,14 @@ static volatile bool limit2Hit = false;
 static inline bool IRAM_ATTR limit1Raw() { return (GPIO.in >> LIMIT_SWITCH_PIN) & 1; }      // NC: HIGH = activado
 static inline bool IRAM_ATTR limit2Raw() { return !((GPIO.in >> LIMIT_SWITCH2_PIN) & 1); }  // NO: LOW = activado
 
+// --- DESTINO EN LA ISR ---
+// En los movimientos con destino la ISR deja de pulsar al llegar exactamente a él, sin
+// esperar a loop(). Si no, el retraso de loop() hacía pasarse del destino, y al dar STOP
+// el motor se pasaba del cero del homing (y el siguiente START tomaba ese punto como cero).
+static inline bool IRAM_ATTR atTarget(long pos, long target, int dir) {
+    return dir > 0 ? pos >= target : pos <= target;
+}
+
 // --- INTERRUPCIONES ---
 // Cada disparo del timer alterna STEP: un paso completo = 2 disparos (2 × speed_us)
 
@@ -73,6 +81,10 @@ void IRAM_ATTR onStepTimer() {
     } else {
         if ((currentState == HOMING || currentState == HOMING_FINE) && (limit1Hit || limit1Raw())) {
             limit1Hit = true;
+            return;
+        }
+        if ((currentState == RUNNING || currentState == MANUAL_MOVE || currentState == RETURNING_HOME) &&
+            atTarget(currentPosition_steps, targetPosition_steps, motor1_direction_multiplier)) {
             return;
         }
         digitalWrite(STEP_PIN, HIGH);
@@ -89,6 +101,10 @@ void IRAM_ATTR onStepTimer2() {
     } else {
         if ((currentState2 == HOMING2 || currentState2 == HOMING_FINE2) && (limit2Hit || limit2Raw())) {
             limit2Hit = true;
+            return;
+        }
+        if ((currentState2 == RUNNING2 || currentState2 == MANUAL_MOVE2 || currentState2 == RETURNING_HOME2) &&
+            atTarget(currentPosition2_steps, targetPosition2_steps, motor2_direction_multiplier)) {
             return;
         }
         digitalWrite(STEP2_PIN, HIGH);
@@ -118,12 +134,22 @@ static void setDir2(bool forward) {
     digitalWrite(DIR2_PIN, forward ? DIR2_FORWARD_LEVEL : !DIR2_FORWARD_LEVEL);
 }
 
-// CL42T vía ULN2003: GPIO HIGH = opto ENA encendido = driver deshabilitado
+// CL42T vía ULN2003: GPIO HIGH = opto ENA encendido = driver deshabilitado.
+// El driver queda habilitado en reposo (sostiene la posición del homing) y solo se
+// deshabilita con el paro de emergencia. Al habilitarse, el CL42T se reajusta y no acepta
+// pulsos durante unos ms: se espera ENABLE_SETTLE_MS antes del primer paso.
+static const unsigned long ENABLE_SETTLE_MS = 50;
+static bool enabled1 = false;
+static bool enabled2 = false;
 static void enable1(bool on) {
     digitalWrite(ENABLE_PIN, on ? LOW : HIGH);
+    if (on && !enabled1) delay(ENABLE_SETTLE_MS);
+    enabled1 = on;
 }
 static void enable2(bool on) {
     digitalWrite(ENABLE2_PIN, on ? LOW : HIGH);
+    if (on && !enabled2) delay(ENABLE_SETTLE_MS);
+    enabled2 = on;
 }
 
 void updateStepTimer(bool enable) {
@@ -376,8 +402,7 @@ void handleMotor() {
     static State lastState = IDLE;
     if (currentState != lastState) {
         if (currentState == IDLE) {
-            updateStepTimer(false);
-            enable1(false);
+            updateStepTimer(false);  // el driver sigue habilitado sosteniendo la posición
         } else {
             enable1(true);
         }
@@ -480,8 +505,7 @@ void handleMotor2() {
     static State2 lastState2 = IDLE2;
     if (currentState2 != lastState2) {
         if (currentState2 == IDLE2) {
-            updateStepTimer2(false);
-            enable2(false);
+            updateStepTimer2(false);  // el driver sigue habilitado sosteniendo la posición
         } else {
             enable2(true);
         }
