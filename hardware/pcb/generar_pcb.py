@@ -41,7 +41,8 @@ MM = 25.4
 WIRE = [  # red / borne, corriente, calibre
     ("VMOT y GND (J3): solo alimenta el buck", "< 1 A", "AWG 20-22"),
     ("Buck IN+ y GND (IN-/OUT- unidos en el módulo)", "0.5-1 A", "AWG 22"),
-    ("Buck OUT+ -> pad OUT+ (optos) y pad OUT+ ESP: DOS cables", "1 A", "AWG 22"),
+    ("Buck OUT+ -> pads OUT+ (optos), OUT+ ESP y OUT+ HMI: TRES cables", "1.5 A", "AWG 22"),
+    ("Pantalla Nextion (J6): su cable de 4 hilos, máx. ~1 m, lejos de motores y 110 V", "0.5 A", "el del kit"),
     ("CL42T motor 1: +5V, PUL-, DIR-, ENA- (J1)", "20 mA", "AWG 24-26"),
     ("CL42T motor 2: +5V, PUL-, DIR-, ENA- (J2)", "20 mA", "AWG 24-26"),
     ("Fuente y motores de los CL42T: directo a cada driver, no por esta placa", "según motor", "AWG 18"),
@@ -59,6 +60,7 @@ BOM = [
     ("J3", "Bornera 2 pines paso 0.2\" -> 12-24 V"),
     ("J4", "Bornera 3 pines paso 0.2\" -> finales"),
     ("J5", "Bornera 6 pines paso 0.2\" -> botones (incluye AC)"),
+    ("J6", "Header macho 1x4 paso 0.1\" (o JST-XH 4p) -> pantalla Nextion NX8048P070"),
     ("SSR", "Relé de estado sólido DC->AC (entrada 3-32 VDC), con disipador, EXTERNO"),
 ]
 
@@ -176,6 +178,8 @@ def silk(ax, fs):
         elif p.ref == "U5" and p.net != "NC":
             txt(p.x + (0.06 if p.x > 0.9 else -0.06), p.y, p.label, small,
                 ha="left" if p.x > 0.9 else "right")
+        elif p.ref == "J6":   # header angosto: etiquetas a la derecha, el pad OUT+ HMI queda a la izquierda
+            txt(p.x + 0.06, p.y, p.label, small * 0.9, ha="left", weight="bold")
         elif p.ref.startswith("J"):
             dx = 0.1 if p.x < 1 else -0.1
             txt(p.x + dx, p.y, p.label, small, ha="left" if dx > 0 else "right", weight="bold")
@@ -199,7 +203,8 @@ def silk(ax, fs):
     txt(L.X_TB_L, L.J3_V + 0.1, "J3 12-24V", small * 0.9, weight="bold")
     txt(-0.12, sum(L.J1_Y) / len(L.J1_Y), "J1 → CL42T M1 + SSR", small, weight="bold", rotation=90)
     txt(L.X_TB_R, max(L.J4_Y) + 0.13, "J4 FINALES", small, weight="bold")
-    txt(L.X_TB_R, min(L.J5_Y) - 0.15, "J5 BOTONES", small, weight="bold")
+    txt(L.BOARD_W - 0.07, sum(L.J5_Y) / len(L.J5_Y), "J5 BOTONES", small, weight="bold", rotation=90)
+    txt(L.BOARD_W - 0.07, sum(L.J6_Y) / len(L.J6_Y), "J6 NEXTION", small * 0.9, weight="bold", rotation=90)
     ax.add_patch(Rectangle((0, 0), L.BOARD_W, L.BOARD_H, fill=False, lw=1.2, ec="black"))
 
 

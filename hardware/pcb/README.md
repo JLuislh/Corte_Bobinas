@@ -79,10 +79,10 @@ toda la zona bajo la antena del ESP32 (el cobre ahí empeora el WiFi).
 
 - **Pines del ESP32 de 0.07":** con pines a 0.1" y 0.03" de canal, es el pad más grande posible.
   Es también la separación mínima de toda la placa.
-- **Buck LM2596 externo por cable (4 pads: IN+, GND, OUT+, OUT+ ESP):** dentro del módulo IN- y
-  OUT- son el mismo nodo. Del OUT+ del buck salen **dos cables**: uno al pad `OUT+` (optos de los
-  CL42T y relé SSR) y otro al pad `OUT+ ESP` (junto a D1). En una sola cara no se pueden unir sin
-  cruzar las entradas del ULN2003.
+- **Buck LM2596 externo por cable (5 pads: IN+, GND, OUT+, OUT+ ESP, OUT+ HMI):** dentro del
+  módulo IN- y OUT- son el mismo nodo. Del OUT+ del buck salen **tres cables**: al pad `OUT+`
+  (optos de los CL42T y relé SSR), al pad `OUT+ ESP` (junto a D1) y al pad `OUT+ HMI` (junto a J6,
+  la pantalla). En una sola cara no se pueden unir sin cruzar las entradas del ULN2003.
 - **Los dos motores son CL42T externos** y usan los 7 canales del ULN2003: 1-3 motor 1, 4 relé
   SSR, 5-7 motor 2. La placa ya no lleva DRV8825 ni C2: cada CL42T toma su fuente y su motor
   directo, y J3 solo alimenta el buck.
@@ -115,7 +115,7 @@ toda la zona bajo la antena del ESP32 (el cobre ahí empeora el WiFi).
 |---|---|
 | J1 +5V | SSR **+** (entrada 3-32 VDC), junto con los + del CL42T |
 | J1 SSR- | SSR **-** |
-| J5 AC | Botón de arranque/paro del motor AC (NO, a GND) |
+| J5 AC (4.º borne) | Botón de arranque/paro del motor AC (NO, a GND) |
 
 - GPIO12 pasa por el canal 4 del ULN2003. HIGH = relé encendido.
 - Cada pulsación del botón AC enciende o apaga el motor. El paro de emergencia (botón, web u
@@ -133,4 +133,21 @@ toda la zona bajo la antena del ESP32 (el cobre ahí empeora el WiFi).
 | CL42T motor 2 DIR / PUL / ENA (vía ULN2003) | 26 / 27 / 14 |
 | Final M1 / Final M2 | 23 / 22 |
 | HOME / EMERG / STOP / START | 19 / 18 / 17 / 16 |
-| Botón motor AC / relé SSR (vía ULN2003) | 4 / 12 |
+| Botón motor AC / relé SSR (vía ULN2003) | 5 / 12 |
+| Pantalla Nextion RX / TX (UART2, J6) | 4 / 15 |
+
+## Pantalla Nextion NX8048P070 (J6)
+
+J6 es un header macho 1x4 de paso 0.1" (sirve también un JST-XH de 4 pines) con el **mismo orden
+que el cable de la pantalla**: `+5V` (rojo), `TX` (azul), `RX` (amarillo), `GND` (negro). Las
+etiquetas son los pines **de la pantalla**: su TX llega al GPIO4 (RX del ESP32) y su RX sale del
+GPIO15 (TX del ESP32).
+
+- El +5V de J6 viene del pad `OUT+ HMI`, con su propio cable desde el OUT+ del buck. No pasa
+  por D1 ni por las pistas de lógica. Una pantalla de 7" consume unos 0.5 A a brillo alto: revisa
+  que el LM2596 no se caliente y súbele un disipador si hace falta.
+- Señales a 3.3 V: la Nextion las acepta directo, sin conversor de nivel.
+- Cable corto (máx. ~1 m) y lejos de las fases de los motores y del cableado de 110 V del SSR.
+- GPIO15 es pin de arranque. El TX del UART en reposo lo deja en HIGH, que es su valor por
+  defecto. Al encender salen unos bytes de basura por ahí: la pantalla los ignora.
+- **El paro de emergencia sigue siendo el botón físico de J5.** La pantalla nunca lo reemplaza.

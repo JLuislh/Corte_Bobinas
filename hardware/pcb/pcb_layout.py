@@ -60,7 +60,8 @@ PINOUT = {
     "IO26": "DIR2", "IO27": "STEP2", "IO14": "EN2",            # -> ULN2003 -> CL42T motor 2
     "IO23": "LIM1", "IO22": "LIM2",
     "IO19": "HOME", "IO18": "EMERG", "IO17": "STOP", "IO16": "START",
-    "IO4": "BTN_AC", "IO12": "SSR",                            # motor AC 110 V (relé SSR)
+    "IO5": "BTN_AC", "IO12": "SSR",                            # motor AC 110 V (relé SSR)
+    "IO4": "HMI_RX", "IO15": "HMI_TX",                         # pantalla Nextion (UART2) -> J6
     "5V": "5V",
 }
 ESP_GND_USED = {("R", 7)}
@@ -136,15 +137,26 @@ bornera("J3", X_TB_L, [J3_V, J3_G], ["VMOT", "GND"], ["+V", "GND"], "12-24V")
 bornera("J1", X_TB_L, J1_Y, ["5V_BUCK", "SSR-", "ENA-", "PUL-", "DIR-"],
         ["+5V", "SSR-", "ENA-", "PUL-", "DIR-"], "CL42T M1 + SSR")
 bornera("J4", X_TB_R, J4_Y, ["LIM1", "LIM2", "GND"], ["LIM1", "LIM2", "GND"], "FINALES")
-bornera("J5", X_TB_R, J5_Y, ["GND", "HOME", "EMERG", "STOP", "START", "BTN_AC"],
-        ["GND", "HOME", "EMER", "STOP", "START", "AC"], "BOTONES")
+bornera("J5", X_TB_R, J5_Y, ["GND", "HOME", "EMERG", "BTN_AC", "STOP", "START"],
+        ["GND", "HOME", "EMER", "AC", "STOP", "START"], "BOTONES")
+
+# J6: header 4 pines 0.1" para la pantalla Nextion, en el orden de su cable
+# (+5V rojo, TX azul, RX amarillo, GND negro). Las etiquetas son los pines DE LA PANTALLA:
+# su TX va al RX del ESP32 (GPIO4) y su RX al TX del ESP32 (GPIO15).
+J6_Y = [0.62, 0.52, 0.42, 0.32]
+for k, (y, n, lab) in enumerate(zip(J6_Y, ["5V_HMI", "HMI_RX", "HMI_TX", "GND"],
+                                    ["+5V", "TX", "RX", "GND"]), 1):
+    pads.append(Pad("J6", str(k), X_TB_R, y, *PAD_HDR, n, label=lab))
+parts.append(Part("J6", "NEXTION", rect=(X_TB_R - 0.05, J6_Y[-1] - 0.06, X_TB_R + 0.05, J6_Y[0] + 0.06)))
 
 # U4: módulo buck LM2596 EXTERNO, conectado por cable.
 # En el LM2596 IN- y OUT- son el mismo nodo: basta un solo cable de GND.
-# OUT+ lleva DOS cables: uno a "OUT+" (optos de los CL42T y relé SSR, J1/J2 +5V) y otro a
-# "OUT+ ESP" (junto a D1). En la placa no se pueden unir sin cruzar las entradas del ULN2003.
+# OUT+ lleva TRES cables: uno a "OUT+" (optos de los CL42T y relé SSR, J1/J2 +5V) y otro a
+# "OUT+ ESP" (junto a D1) y otro a "OUT+ HMI" (junto a J6, la pantalla consume ~0.5 A).
+# En la placa no se pueden unir sin cruzar las entradas del ULN2003.
 BUCK = {"IN+": (0.55, J3_V, "VMOT"), "GND": (0.55, J3_G, "GND"),
-        "OUT+": (0.55, 1.95, "5V_BUCK"), "OUT+ ESP": (1.50, 0.70, "5V_IN")}
+        "OUT+": (0.55, 1.95, "5V_BUCK"), "OUT+ ESP": (1.50, 0.70, "5V_IN"),
+        "OUT+ HMI": (3.17, 0.64, "5V_HMI")}
 for name, (x, y, n) in BUCK.items():
     pads.append(Pad("U4", name, x, y, *PAD_WIRE, n, label=name))
 
@@ -153,7 +165,7 @@ pads.append(Pad("D1", "A", D1_X, D1_YA, *PAD_DIO, "5V_IN", label="A"))
 pads.append(Pad("D1", "K", D1_X, D1_YK, *PAD_DIO, "5V", label="K"))
 parts.append(Part("D1", "1N5819", rect=(D1_X - 0.05, D1_YK + 0.09, D1_X + 0.05, D1_YA - 0.09)))
 
-holes.extend([(0.15, 2.45), (1.75, 2.48), (3.08, 2.50), (3.20, 0.40)])
+holes.extend([(0.15, 2.45), (1.75, 2.48), (3.08, 2.50), (2.60, 0.22)])
 
 # ================================================================ rutas
 # ---- GND (red única): J3 -> buck -> baja entre columnas del ULN2003 -> borde inferior -> J4/J5/R7
@@ -200,9 +212,17 @@ T("LIM1", W_SIG, (XR, esp_y(2)), (3.10, esp_y(2)), (3.25, J4_Y[0]), (X_TB_R, J4_
 T("LIM2", W_SIG, (XR, esp_y(3)), (X_TB_R, J4_Y[1]))
 T("HOME", W_SIG, (XR, esp_y(8)), (3.15, esp_y(8)), (3.20, J5_Y[1]), (X_TB_R, J5_Y[1]))
 T("EMERG", W_SIG, (XR, esp_y(9)), (3.05, esp_y(9)), (3.20, J5_Y[2]), (X_TB_R, J5_Y[2]))
-T("STOP", W_SIG, (XR, esp_y(11)), (3.05, esp_y(11)), (3.20, J5_Y[3]), (X_TB_R, J5_Y[3]))
-T("START", W_SIG, (XR, esp_y(12)), (3.00, esp_y(12)), (3.25, J5_Y[4]), (X_TB_R, J5_Y[4]))
-T("BTN_AC", W_SIG, (XR, esp_y(13)), (2.98, esp_y(13)), (3.15, 0.98), (3.15, 0.95), (X_TB_R, J5_Y[5]))
+# AC (R10) entra a 45° directo a J5.4; STOP y START bajan por x = 3.18 / 3.11 (paso 0.07").
+T("BTN_AC", W_SIG, (XR, esp_y(10)), (3.05, esp_y(10)), (X_TB_R, J5_Y[3]))
+T("STOP", W_SIG, (XR, esp_y(11)), (3.05, esp_y(11)), (3.18, 1.22), (3.18, J5_Y[4]), (X_TB_R, J5_Y[4]))
+T("START", W_SIG, (XR, esp_y(12)), (3.05, esp_y(12)), (3.11, 1.19), (3.11, J5_Y[5]), (X_TB_R, J5_Y[5]))
+
+# ---- Pantalla Nextion (J6): RX baja pegado a la columna derecha y pasa bajo J5.6;
+#      TX sale hacia DENTRO del ESP32 (entre sus filas), baja y pasa bajo R19.
+T("HMI_RX", W_SIG, (XR, esp_y(13)), (3.04, esp_y(13)), (3.04, J6_Y[1]), (X_TB_R, J6_Y[1]))
+T("HMI_TX", W_SIG, (XR, esp_y(16)), (2.86, esp_y(16)), (2.86, J6_Y[2]), (X_TB_R, J6_Y[2]))
+T("5V_HMI", W_SIG, BUCK["OUT+ HMI"][:2], (X_TB_R, J6_Y[0]))
+T("GND", W_SIG, (X_TB_R, J6_Y[3]), (X_TB_R, Y_RUN))
 
 # Texto grabado en el cobre flotante (se lee desde el lado del cobre)
 COPPER_TEXT = ("CORTE BOBINAS V4", 0.40, 2.44, 0.075)   # texto, x, y, alto (vista componentes)

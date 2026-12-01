@@ -3,7 +3,7 @@ Dos pines con la misma etiqueta de red están conectados."""
 import pcb_layout as L
 
 NET_COLORS = {"GND": "#333333", "VMOT": "#d62728", "5V": "#ff7f0e", "5V_BUCK": "#ff7f0e",
-              "5V_IN": "#ff7f0e"}
+              "5V_IN": "#ff7f0e", "5V_HMI": "#ff7f0e"}
 
 
 def net_color(n):
@@ -13,6 +13,8 @@ def net_color(n):
         return "#1f77b4"
     if n in ("DIR2", "STEP2", "EN2", "PUL2-", "DIR2-", "ENA2-"):
         return "#2ca02c"
+    if n in ("HMI_RX", "HMI_TX"):
+        return "#17becf"
     if n in ("SSR", "SSR-"):
         return "#bcbd22"
     if n in ("LIM1", "LIM2", "HOME", "EMERG", "STOP", "START", "BTN_AC"):
@@ -122,13 +124,14 @@ def write(path):
     jbox("J3", 25, 230, "Entrada 12-24 V")
     jbox("J4", 330, 45, "Finales de carrera")
     jbox("J5", 330, 85, "Botones (a GND)")
+    jbox("J6", 330, 125, "Pantalla Nextion (pines de la pantalla)")
 
     # --- Potencia
     buck = [(p.label, p.net) for p in _pins("U4")]
     s.box(120, 230, 30, "U4  Buck LM2596 (externo)", "por cable, ajustar a 5.1 V",
           [b for b in buck if b[0] in ("IN+", "GND")], [b for b in buck if b[0].startswith("OUT")])
     s.box(205, 230, 16, "D1  1N5819", "Schottky", [("A", "5V_IN")], [("K", "5V")])
-    s.text(120, 268, "OUT+ y OUT+ ESP: dos cables desde el OUT+ del buck (5V_BUCK = 5V_IN).", 2.4, color="#555")
+    s.text(120, 268, "OUT+, OUT+ ESP y OUT+ HMI: tres cables desde el OUT+ del buck (5V_BUCK = 5V_IN = 5V_HMI).", 2.4, color="#555")
 
     # --- Notas
     notes = [
@@ -139,9 +142,11 @@ def write(path):
         "  Pulsos por vuelta (PPR) en los DIP de cada CL42T: deben coincidir con config.h.",
         "El GND del ESP32 (L14/R7) se une dentro del módulo. Entradas con pull-up interno.",
         "D1 evita que el USB alimente el buck y viceversa.",
-        "Motor AC: botón AC (GPIO4) enciende/apaga; GPIO12 -> ULN2003 canal 4 -> SSR-.",
+        "Motor AC: botón AC (GPIO5) enciende/apaga; GPIO12 -> ULN2003 canal 4 -> SSR-.",
         "  GPIO12 es pin de arranque: el ULN2003 lo mantiene en LOW, relé apagado al encender.",
         "  El paro de emergencia (botón, web u OTA) siempre apaga el motor AC.",
+        "Pantalla Nextion (J6, UART2 a 3.3 V): GPIO4 = RX <- TX pantalla, GPIO15 = TX -> RX pantalla.",
+        "  GPIO15 es pin de arranque: en reposo queda en HIGH (su valor por defecto).",
     ]
     s.text(250, 140, "Notas", 3.6, True)
     for k, n in enumerate(notes):

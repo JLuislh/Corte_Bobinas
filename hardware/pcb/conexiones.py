@@ -33,12 +33,15 @@ FUNCS = [
     ("START", "Botón START", 16, "Botón NO a GND"),
     ("BTN_AC", "Botón motor AC (NUEVO)", None, "Botón NO a GND"),
     ("SSR", "Relé SSR motor AC (NUEVO)", None, "ULN 4B -> SSR- (nota 3)"),
+    ("HMI_RX", "Pantalla Nextion: RX del ESP32 (NUEVO)", None, "TX de la pantalla (J6)"),
+    ("HMI_TX", "Pantalla Nextion: TX del ESP32 (NUEVO)", None, "RX de la pantalla (J6)"),
 ]
 
 COLORS = {"DIR1": "#1f77b4", "STEP1": "#1f77b4", "EN1": "#1f77b4",
           "DIR2": "#2ca02c", "STEP2": "#2ca02c", "EN2": "#2ca02c",
           "LIM1": "#9467bd", "LIM2": "#9467bd", "HOME": "#9467bd", "EMERG": "#d62728",
           "STOP": "#9467bd", "START": "#9467bd", "BTN_AC": "#bcbd22", "SSR": "#bcbd22",
+          "HMI_RX": "#17becf", "HMI_TX": "#17becf",
           "GND": "#333333", "3V3": "#e377c2", "5V": "#ff7f0e"}
 
 
@@ -129,7 +132,7 @@ def draw_table(ax):
 
 NOTES = [
     "1. Recablea TODO antes de subir el firmware nuevo: varios GPIO cambiaron de función.",
-    "   Ojo con GPIO4 (antes ENABLE motor 2, ahora botón AC), GPIO12 (antes DIR motor 1, ahora relé SSR) y GPIO14.",
+    "   Ojo con GPIO4 (antes ENABLE motor 2, ahora RX de la pantalla), GPIO5 (botón AC), GPIO12 (relé SSR) y GPIO14.",
     "2. Los DOS motores son CL42T vía ULN2003 (ánodo común +5V). ENABLE LOW = habilitado. Sin SLEEP.",
     "   Finales: M1 activo en HIGH (NC a GND), M2 activo en LOW (NO a GND). Todos con pull-up interno.",
     "3. Relé SSR: en la placa va GPIO12 -> ULN2003 -> SSR-, con SSR+ a +5V. En pruebas sin ULN2003:",

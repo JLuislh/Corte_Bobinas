@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1344.0" height="950.4000000000001" viewBox="0 0 420 297" font-family="Arial, Helvetica, sans-serif"><rect width="420" height="297" fill="#fff"/><rect x="3" y="3" width="414" height="291" fill="none" stroke="#000" stroke-width="0.5"/><text x="10" y="13" font-size="6" font-weight="bold" fill="#000" text-anchor="start">CORTE DE BOBINAS - Diagrama eléctrico</text>
 <text x="10" y="19" font-size="3" fill="#555" text-anchor="start">Generado desde hardware/pcb/pcb_layout.py — pines iguales a include/config.h. Mismo nombre de red = conectado.</text>
-<rect x="205" y="40" width="46" height="56.0" fill="#fffbe6" stroke="#000" stroke-width="0.4"/>
+<rect x="205" y="40" width="46" height="68.0" fill="#fffbe6" stroke="#000" stroke-width="0.4"/>
 <text x="228.0" y="35.5" font-size="3.6" font-weight="bold" text-anchor="middle">U1  ESP32 DevKitC (38 pines)</text>
 <text x="228.0" y="38.8" font-size="2.6" fill="#555" text-anchor="middle">resto de pines sin conectar</text>
 <line x1="205" y1="46.0" x2="198.0" y2="46.0" stroke="#000" stroke-width="0.35"/>
@@ -56,17 +56,25 @@
 <circle cx="258.0" cy="70.0" r="0.7" fill="#9467bd"/>
 <text x="259.0" y="71.0" font-size="2.8" font-weight="bold" fill="#9467bd" text-anchor="start">EMERG</text>
 <line x1="251" y1="76.0" x2="258.0" y2="76.0" stroke="#000" stroke-width="0.35"/>
-<text x="249.5" y="77.0" font-size="2.7" text-anchor="end">IO17 (R11)</text>
+<text x="249.5" y="77.0" font-size="2.7" text-anchor="end">IO5 (R10)</text>
 <circle cx="258.0" cy="76.0" r="0.7" fill="#9467bd"/>
-<text x="259.0" y="77.0" font-size="2.8" font-weight="bold" fill="#9467bd" text-anchor="start">STOP</text>
+<text x="259.0" y="77.0" font-size="2.8" font-weight="bold" fill="#9467bd" text-anchor="start">BTN_AC</text>
 <line x1="251" y1="82.0" x2="258.0" y2="82.0" stroke="#000" stroke-width="0.35"/>
-<text x="249.5" y="83.0" font-size="2.7" text-anchor="end">IO16 (R12)</text>
+<text x="249.5" y="83.0" font-size="2.7" text-anchor="end">IO17 (R11)</text>
 <circle cx="258.0" cy="82.0" r="0.7" fill="#9467bd"/>
-<text x="259.0" y="83.0" font-size="2.8" font-weight="bold" fill="#9467bd" text-anchor="start">START</text>
+<text x="259.0" y="83.0" font-size="2.8" font-weight="bold" fill="#9467bd" text-anchor="start">STOP</text>
 <line x1="251" y1="88.0" x2="258.0" y2="88.0" stroke="#000" stroke-width="0.35"/>
-<text x="249.5" y="89.0" font-size="2.7" text-anchor="end">IO4 (R13)</text>
+<text x="249.5" y="89.0" font-size="2.7" text-anchor="end">IO16 (R12)</text>
 <circle cx="258.0" cy="88.0" r="0.7" fill="#9467bd"/>
-<text x="259.0" y="89.0" font-size="2.8" font-weight="bold" fill="#9467bd" text-anchor="start">BTN_AC</text>
+<text x="259.0" y="89.0" font-size="2.8" font-weight="bold" fill="#9467bd" text-anchor="start">START</text>
+<line x1="251" y1="94.0" x2="258.0" y2="94.0" stroke="#000" stroke-width="0.35"/>
+<text x="249.5" y="95.0" font-size="2.7" text-anchor="end">IO4 (R13)</text>
+<circle cx="258.0" cy="94.0" r="0.7" fill="#17becf"/>
+<text x="259.0" y="95.0" font-size="2.8" font-weight="bold" fill="#17becf" text-anchor="start">HMI_RX</text>
+<line x1="251" y1="100.0" x2="258.0" y2="100.0" stroke="#000" stroke-width="0.35"/>
+<text x="249.5" y="101.0" font-size="2.7" text-anchor="end">IO15 (R16)</text>
+<circle cx="258.0" cy="100.0" r="0.7" fill="#17becf"/>
+<text x="259.0" y="101.0" font-size="2.8" font-weight="bold" fill="#17becf" text-anchor="start">HMI_TX</text>
 <rect x="110" y="40" width="30" height="56.0" fill="#fffbe6" stroke="#000" stroke-width="0.4"/>
 <text x="125.0" y="35.5" font-size="3.6" font-weight="bold" text-anchor="middle">U5  ULN2003A</text>
 <text x="125.0" y="38.8" font-size="2.6" fill="#555" text-anchor="middle">optos de los dos CL42T y relé SSR</text>
@@ -289,18 +297,37 @@
 <circle cx="323.0" cy="103.0" r="0.7" fill="#9467bd"/>
 <text x="322.0" y="104.0" font-size="2.8" font-weight="bold" fill="#9467bd" text-anchor="end">EMERG</text>
 <line x1="330" y1="109.0" x2="323.0" y2="109.0" stroke="#000" stroke-width="0.35"/>
-<text x="331.5" y="110.0" font-size="2.7" text-anchor="start">4: STOP</text>
+<text x="331.5" y="110.0" font-size="2.7" text-anchor="start">4: AC</text>
 <circle cx="323.0" cy="109.0" r="0.7" fill="#9467bd"/>
-<text x="322.0" y="110.0" font-size="2.8" font-weight="bold" fill="#9467bd" text-anchor="end">STOP</text>
+<text x="322.0" y="110.0" font-size="2.8" font-weight="bold" fill="#9467bd" text-anchor="end">BTN_AC</text>
 <line x1="330" y1="115.0" x2="323.0" y2="115.0" stroke="#000" stroke-width="0.35"/>
-<text x="331.5" y="116.0" font-size="2.7" text-anchor="start">5: START</text>
+<text x="331.5" y="116.0" font-size="2.7" text-anchor="start">5: STOP</text>
 <circle cx="323.0" cy="115.0" r="0.7" fill="#9467bd"/>
-<text x="322.0" y="116.0" font-size="2.8" font-weight="bold" fill="#9467bd" text-anchor="end">START</text>
+<text x="322.0" y="116.0" font-size="2.8" font-weight="bold" fill="#9467bd" text-anchor="end">STOP</text>
 <line x1="330" y1="121.0" x2="323.0" y2="121.0" stroke="#000" stroke-width="0.35"/>
-<text x="331.5" y="122.0" font-size="2.7" text-anchor="start">6: AC</text>
+<text x="331.5" y="122.0" font-size="2.7" text-anchor="start">6: START</text>
 <circle cx="323.0" cy="121.0" r="0.7" fill="#9467bd"/>
-<text x="322.0" y="122.0" font-size="2.8" font-weight="bold" fill="#9467bd" text-anchor="end">BTN_AC</text>
-<rect x="120" y="230" width="30" height="20.0" fill="#fffbe6" stroke="#000" stroke-width="0.4"/>
+<text x="322.0" y="122.0" font-size="2.8" font-weight="bold" fill="#9467bd" text-anchor="end">START</text>
+<rect x="330" y="125" width="22" height="32.0" fill="#fffbe6" stroke="#000" stroke-width="0.4"/>
+<text x="341.0" y="120.5" font-size="3.6" font-weight="bold" text-anchor="middle">J6</text>
+<text x="341.0" y="123.8" font-size="2.6" fill="#555" text-anchor="middle">Pantalla Nextion (pines de la pantalla)</text>
+<line x1="330" y1="131.0" x2="323.0" y2="131.0" stroke="#000" stroke-width="0.35"/>
+<text x="331.5" y="132.0" font-size="2.7" text-anchor="start">1: +5V</text>
+<circle cx="323.0" cy="131.0" r="0.7" fill="#ff7f0e"/>
+<text x="322.0" y="132.0" font-size="2.8" font-weight="bold" fill="#ff7f0e" text-anchor="end">5V_HMI</text>
+<line x1="330" y1="137.0" x2="323.0" y2="137.0" stroke="#000" stroke-width="0.35"/>
+<text x="331.5" y="138.0" font-size="2.7" text-anchor="start">2: TX</text>
+<circle cx="323.0" cy="137.0" r="0.7" fill="#17becf"/>
+<text x="322.0" y="138.0" font-size="2.8" font-weight="bold" fill="#17becf" text-anchor="end">HMI_RX</text>
+<line x1="330" y1="143.0" x2="323.0" y2="143.0" stroke="#000" stroke-width="0.35"/>
+<text x="331.5" y="144.0" font-size="2.7" text-anchor="start">3: RX</text>
+<circle cx="323.0" cy="143.0" r="0.7" fill="#17becf"/>
+<text x="322.0" y="144.0" font-size="2.8" font-weight="bold" fill="#17becf" text-anchor="end">HMI_TX</text>
+<line x1="330" y1="149.0" x2="323.0" y2="149.0" stroke="#000" stroke-width="0.35"/>
+<text x="331.5" y="150.0" font-size="2.7" text-anchor="start">4: GND</text>
+<circle cx="323.0" cy="149.0" r="0.7" fill="#333333"/>
+<text x="322.0" y="150.0" font-size="2.8" font-weight="bold" fill="#333333" text-anchor="end">GND</text>
+<rect x="120" y="230" width="30" height="26.0" fill="#fffbe6" stroke="#000" stroke-width="0.4"/>
 <text x="135.0" y="225.5" font-size="3.6" font-weight="bold" text-anchor="middle">U4  Buck LM2596 (externo)</text>
 <text x="135.0" y="228.8" font-size="2.6" fill="#555" text-anchor="middle">por cable, ajustar a 5.1 V</text>
 <line x1="120" y1="236.0" x2="113.0" y2="236.0" stroke="#000" stroke-width="0.35"/>
@@ -319,6 +346,10 @@
 <text x="148.5" y="243.0" font-size="2.7" text-anchor="end">OUT+ ESP</text>
 <circle cx="157.0" cy="242.0" r="0.7" fill="#ff7f0e"/>
 <text x="158.0" y="243.0" font-size="2.8" font-weight="bold" fill="#ff7f0e" text-anchor="start">5V_IN</text>
+<line x1="150" y1="248.0" x2="157.0" y2="248.0" stroke="#000" stroke-width="0.35"/>
+<text x="148.5" y="249.0" font-size="2.7" text-anchor="end">OUT+ HMI</text>
+<circle cx="157.0" cy="248.0" r="0.7" fill="#ff7f0e"/>
+<text x="158.0" y="249.0" font-size="2.8" font-weight="bold" fill="#ff7f0e" text-anchor="start">5V_HMI</text>
 <rect x="205" y="230" width="16" height="14.0" fill="#fffbe6" stroke="#000" stroke-width="0.4"/>
 <text x="213.0" y="225.5" font-size="3.6" font-weight="bold" text-anchor="middle">D1  1N5819</text>
 <text x="213.0" y="228.8" font-size="2.6" fill="#555" text-anchor="middle">Schottky</text>
@@ -330,7 +361,7 @@
 <text x="219.5" y="237.0" font-size="2.7" text-anchor="end">K</text>
 <circle cx="228.0" cy="236.0" r="0.7" fill="#ff7f0e"/>
 <text x="229.0" y="237.0" font-size="2.8" font-weight="bold" fill="#ff7f0e" text-anchor="start">5V</text>
-<text x="120" y="268" font-size="2.4" fill="#555" text-anchor="start">OUT+ y OUT+ ESP: dos cables desde el OUT+ del buck (5V_BUCK = 5V_IN).</text>
+<text x="120" y="268" font-size="2.4" fill="#555" text-anchor="start">OUT+, OUT+ ESP y OUT+ HMI: tres cables desde el OUT+ del buck (5V_BUCK = 5V_IN = 5V_HMI).</text>
 <text x="250" y="140" font-size="3.6" font-weight="bold" fill="#000" text-anchor="start">Notas</text>
 <text x="250" y="147" font-size="2.6" fill="#000" text-anchor="start">Motores 1 y 2 = CL42T (lazo cerrado, externos): ESP32 -&gt; ULN2003 -&gt; optos en ánodo común a +5V.</text>
 <text x="250" y="152" font-size="2.6" fill="#000" text-anchor="start">  GPIO en HIGH = opto encendido. EN en HIGH = CL42T deshabilitado.</text>
@@ -339,6 +370,8 @@
 <text x="250" y="167" font-size="2.6" fill="#000" text-anchor="start">  Pulsos por vuelta (PPR) en los DIP de cada CL42T: deben coincidir con config.h.</text>
 <text x="250" y="172" font-size="2.6" fill="#000" text-anchor="start">El GND del ESP32 (L14/R7) se une dentro del módulo. Entradas con pull-up interno.</text>
 <text x="250" y="177" font-size="2.6" fill="#000" text-anchor="start">D1 evita que el USB alimente el buck y viceversa.</text>
-<text x="250" y="182" font-size="2.6" fill="#000" text-anchor="start">Motor AC: botón AC (GPIO4) enciende/apaga; GPIO12 -&gt; ULN2003 canal 4 -&gt; SSR-.</text>
+<text x="250" y="182" font-size="2.6" fill="#000" text-anchor="start">Motor AC: botón AC (GPIO5) enciende/apaga; GPIO12 -&gt; ULN2003 canal 4 -&gt; SSR-.</text>
 <text x="250" y="187" font-size="2.6" fill="#000" text-anchor="start">  GPIO12 es pin de arranque: el ULN2003 lo mantiene en LOW, relé apagado al encender.</text>
-<text x="250" y="192" font-size="2.6" fill="#000" text-anchor="start">  El paro de emergencia (botón, web u OTA) siempre apaga el motor AC.</text></svg>
+<text x="250" y="192" font-size="2.6" fill="#000" text-anchor="start">  El paro de emergencia (botón, web u OTA) siempre apaga el motor AC.</text>
+<text x="250" y="197" font-size="2.6" fill="#000" text-anchor="start">Pantalla Nextion (J6, UART2 a 3.3 V): GPIO4 = RX &lt;- TX pantalla, GPIO15 = TX -&gt; RX pantalla.</text>
+<text x="250" y="202" font-size="2.6" fill="#000" text-anchor="start">  GPIO15 es pin de arranque: en reposo queda en HIGH (su valor por defecto).</text></svg>
