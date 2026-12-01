@@ -9,7 +9,7 @@
 // Motores 1 y 2: drivers externos CL42T (lazo cerrado). DIR/STEP/EN pasan por un ULN2003 a
 //          sus optos (ánodo común a +5V): GPIO HIGH = opto encendido. EN HIGH = CL42T deshabilitado.
 //   ESP32 columna izquierda (de arriba a abajo): 32,33,25 -> Motor 1 | 26,27,14 -> Motor 2
-//   ESP32 columna derecha: 23,22 finales de carrera | 19,18,17,16,4 botones
+//   ESP32 columna derecha: 23,22 finales de carrera | 19,18,5,17,16 botones | 4,15 pantalla
 //   GPIO14 da pulsos al arrancar: por eso es ENABLE (solo habilita/deshabilita) y no STEP.
 // Motor AC 110 V: GPIO12 -> ULN2003 (canal 4) -> SSR- (SSR+ a +5V). GPIO12 es pin de
 //   arranque y debe estar en LOW al encender: el ULN2003 y el pull-down interno lo
@@ -26,8 +26,13 @@
 #define STOP_BUTTON_PIN          17
 #define EMERGENCY_STOP_PIN       18
 #define HOME_BUTTON_PIN          19   // Homing de ambos motores (NO a GND, pull-up interno)
-#define AC_BUTTON_PIN             4   // Arranque/paro del motor AC (NO a GND, pull-up interno)
+#define AC_BUTTON_PIN             5   // Arranque/paro del motor AC (NO a GND, pull-up interno)
 #define AC_MOTOR_PIN             12   // -> ULN2003 -> relé de estado sólido (HIGH = motor AC encendido)
+// Pantalla Nextion NX8048P070 en J6 (UART2 reasignado; 16/17 son botones).
+// GPIO15 es pin de arranque y en reposo el TX queda en HIGH, que es su valor por defecto.
+#define HMI_RX_PIN                4   // <- TX de la pantalla
+#define HMI_TX_PIN               15   // -> RX de la pantalla
+#define HMI_BAUD             115200   // la pantalla lo fija con baud=115200 en Program.s
 
 // --- WIFI ---
 // Credenciales en include/secrets.h (no versionado). Ver secrets.example.h
