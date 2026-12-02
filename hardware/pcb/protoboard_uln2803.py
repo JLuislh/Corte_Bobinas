@@ -132,7 +132,7 @@ def build():
 
     # entradas: igual que sin ULN
     switch(ax, 80, "LIM1", "Final M1 (NC)", nc=True)
-    switch(ax, 73, "LIM2", "Final M2 (NO)")
+    switch(ax, 73, "LIM2", "Final M2 (NC)")
     switch(ax, 64, "HOME", "HOME")
     switch(ax, 57, "EMERG", "EMERGENCIA")
     switch(ax, 50, "STOP", "STOP")

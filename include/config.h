@@ -21,7 +21,7 @@
 #define STEP2_PIN         27   // -> CL42T 2 PUL
 #define ENABLE2_PIN       14   // -> CL42T 2 ENA
 #define LIMIT_SWITCH_PIN  23   // Final de carrera motor 1 (activo en HIGH: NC a GND, pull-up interno)
-#define LIMIT_SWITCH2_PIN 22   // Final de carrera motor 2 (activo en LOW: NO a GND, pull-up interno)
+#define LIMIT_SWITCH2_PIN 22   // Final de carrera motor 2 (activo en HIGH: NC a GND, pull-up interno)
 #define START_BUTTON_PIN         16
 #define STOP_BUTTON_PIN          17
 #define EMERGENCY_STOP_PIN       18

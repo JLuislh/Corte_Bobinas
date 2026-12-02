@@ -52,6 +52,11 @@ static const unsigned long FAST_MOVE_TIMEOUT_MS = 1000;
 static const long HOMING_BACKOFF_STEPS_M1 = 2000;
 static const long HOMING_BACKOFF_STEPS_M2 = 1200;
 
+// Si en el backoff el sensor no se libera en este recorrido, se aborta el homing: sensor NC
+// con el cable roto (o conectado como NO) se lee siempre activado y el motor avanzaría sin fin.
+static const long HOMING_RELEASE_MAX_M1 = (long)(0.25f * steps_per_unit_m1);   // ~6 mm
+static const long HOMING_RELEASE_MAX_M2 = (long)(1.0f * steps_per_unit_m2);    // ~25 mm
+
 // --- FINALES DE CARRERA EN LA ISR ---
 // Durante el homing (fases hacia el sensor) la ISR lee el final de carrera antes de cada paso
 // y deja de dar pasos en cuanto se activa, sin esperar a loop() (WiFi, NVS o la web pueden
@@ -59,7 +64,28 @@ static const long HOMING_BACKOFF_STEPS_M2 = 1200;
 static volatile bool limit1Hit = false;
 static volatile bool limit2Hit = false;
 static inline bool IRAM_ATTR limit1Raw() { return (GPIO.in >> LIMIT_SWITCH_PIN) & 1; }      // NC: HIGH = activado
-static inline bool IRAM_ATTR limit2Raw() { return !((GPIO.in >> LIMIT_SWITCH2_PIN) & 1); }  // NO: LOW = activado
+static inline bool IRAM_ATTR limit2Raw() { return (GPIO.in >> LIMIT_SWITCH2_PIN) & 1; }     // NC: HIGH = activado
+
+// Filtro de ruido: el sensor cuenta como activado solo tras LIMIT_FILTER_SAMPLES lecturas
+// seguidas (una por periodo del timer, ~3-7 ms en total). El de M2 era NO con el pull-up
+// interno (~45 kΩ): en reposo el ruido de los cables del motor lo bajaba un instante y el
+// homing se detenía antes del sensor (ahora es NC, como M1). Mientras confirma no se dan pasos.
+static const uint8_t LIMIT_FILTER_SAMPLES = 5;
+static volatile uint8_t limit1Count = 0;
+static volatile uint8_t limit2Count = 0;
+
+// true = no dar el paso (sensor activado o confirmándose)
+static inline bool IRAM_ATTR limitBlocks(bool raw, volatile uint8_t &count, volatile bool &hit) {
+    if (hit) return true;
+    if (!raw) { count = 0; return false; }
+    if (++count >= LIMIT_FILTER_SAMPLES) hit = true;
+    return true;
+}
+static void resetLimit1() { limit1Count = 0; limit1Hit = false; }
+static void resetLimit2() { limit2Count = 0; limit2Hit = false; }
+
+// Liberación del sensor en el backoff: tiene que leerse libre de forma continua este tiempo
+static const unsigned long LIMIT_RELEASE_MS = 20;
 
 // --- DESTINO EN LA ISR ---
 // En los movimientos con destino la ISR deja de pulsar al llegar exactamente a él, sin
@@ -79,8 +105,8 @@ void IRAM_ATTR onStepTimer() {
         stepHigh = false;
         currentPosition_steps += motor1_direction_multiplier;
     } else {
-        if ((currentState == HOMING || currentState == HOMING_FINE) && (limit1Hit || limit1Raw())) {
-            limit1Hit = true;
+        if ((currentState == HOMING || currentState == HOMING_FINE) &&
+            limitBlocks(limit1Raw(), limit1Count, limit1Hit)) {
             return;
         }
         if ((currentState == RUNNING || currentState == MANUAL_MOVE || currentState == RETURNING_HOME) &&
@@ -99,8 +125,8 @@ void IRAM_ATTR onStepTimer2() {
         step2High = false;
         currentPosition2_steps += motor2_direction_multiplier;
     } else {
-        if ((currentState2 == HOMING2 || currentState2 == HOMING_FINE2) && (limit2Hit || limit2Raw())) {
-            limit2Hit = true;
+        if ((currentState2 == HOMING2 || currentState2 == HOMING_FINE2) &&
+            limitBlocks(limit2Raw(), limit2Count, limit2Hit)) {
             return;
         }
         if ((currentState2 == RUNNING2 || currentState2 == MANUAL_MOVE2 || currentState2 == RETURNING_HOME2) &&
@@ -306,14 +332,16 @@ void emergencyStopAll() {
     m1BackoffCleared = false;
     m2BackoffCleared = false;
     enable1(false);
-    enable2(false);
+    // El motor 2 NO se deshabilita: el resorte del actuador giraría el eje sin fuerza y el
+    // ESP32 perdería el cero (su cuenta de pasos ya no coincidiría con la posición real).
+    // Sin pulsos, el CL42T solo sostiene la posición.
 }
 
 bool homingMotor1() {
     if (currentState != IDLE) return false;
     emergencyStop = false;
     m1BackoffCleared = false;
-    limit1Hit = false;
+    resetLimit1();
     currentPosition_steps = 0;
     targetPosition_steps = 0;
     beginMotion1(HOMING, false);
@@ -323,7 +351,7 @@ bool homingMotor2() {
     if (currentState2 != IDLE2) return false;
     emergencyStop = false;
     m2BackoffCleared = false;
-    limit2Hit = false;
+    resetLimit2();
     currentPosition2_steps = 0;
     targetPosition2_steps = 0;
     beginMotion2(HOMING2, false);
@@ -410,17 +438,20 @@ void handleMotor() {
     }
     if (currentState == IDLE) return;
 
-    // Sensor NC (normalmente cerrado): pin LOW = libre, pin HIGH = sensor activado
+    // Sensor NC (normalmente cerrado): pin LOW = libre, pin HIGH = sensor activado.
+    // La detección del toque la filtra la ISR (limit1Hit); aquí solo se usa para la liberación.
     bool homeSwitch = (digitalRead(LIMIT_SWITCH_PIN) == HIGH);
+    static unsigned long released1Since = 0;
 
     switch (currentState) {
     case HOMING:  // Fase 1: rápido hacia el sensor
-        if (homeSwitch || limit1Hit) {
+        if (limit1Hit) {
             updateStepTimer(false);
             currentPosition_steps = 0;
             m1BackoffCleared = false;
+            released1Since = 0;
             currentState = HOMING_BACKOFF;
-            limit1Hit = false;  // después del cambio de fase: la ISR ya no lo vuelve a poner
+            resetLimit1();  // después del cambio de fase: la ISR ya no lo vuelve a poner
             setDir1(true);
             updateStepTimer(true);
         }
@@ -428,7 +459,14 @@ void handleMotor() {
 
     case HOMING_BACKOFF:  // Fase 2: alejarse hasta liberar el sensor + margen
         if (!m1BackoffCleared) {
-            if (!homeSwitch) {
+            if (currentPosition_steps >= HOMING_RELEASE_MAX_M1) {
+                haltMotor1();
+                Serial.println("Motor 1: homing abortado, el final de carrera no se libera (revisar cable/sensor NC)");
+            } else if (homeSwitch) {
+                released1Since = 0;
+            } else if (released1Since == 0) {
+                released1Since = millis() | 1;
+            } else if (millis() - released1Since >= LIMIT_RELEASE_MS) {
                 m1BackoffCleared = true;
                 currentPosition_steps = 0;
                 targetPosition_steps = HOMING_BACKOFF_STEPS_M1;
@@ -437,7 +475,7 @@ void handleMotor() {
             updateStepTimer(false);
             m1BackoffCleared = false;
             currentPosition_steps = 0;
-            limit1Hit = false;
+            resetLimit1();
             currentState = HOMING_FINE;  // stepPeriod1() aplica media velocidad
             setDir1(false);
             updateStepTimer(true);
@@ -445,8 +483,8 @@ void handleMotor() {
         break;
 
     case HOMING_FINE:  // Fase 3: lento hacia el sensor
-        if (homeSwitch || limit1Hit) {
-            limit1Hit = false;
+        if (limit1Hit) {
+            resetLimit1();
             haltMotor1();
             currentPosition_steps = 0;
             Serial.println("Motor 1 homing preciso completado");
@@ -513,17 +551,20 @@ void handleMotor2() {
     }
     if (currentState2 == IDLE2) return;
 
-    // Sensor NO (normalmente abierto): pin HIGH = libre, pin LOW = sensor activado
-    bool homeSwitch = (digitalRead(LIMIT_SWITCH2_PIN) == LOW);
+    // Sensor NC (normalmente cerrado), igual que M1: pin LOW = libre, pin HIGH = sensor activado.
+    // La detección del toque la filtra la ISR (limit2Hit); aquí solo se usa para la liberación.
+    bool homeSwitch = (digitalRead(LIMIT_SWITCH2_PIN) == HIGH);
+    static unsigned long released2Since = 0;
 
     switch (currentState2) {
     case HOMING2:
-        if (homeSwitch || limit2Hit) {
+        if (limit2Hit) {
             updateStepTimer2(false);
             currentPosition2_steps = 0;
             m2BackoffCleared = false;
+            released2Since = 0;
             currentState2 = HOMING_BACKOFF2;
-            limit2Hit = false;  // después del cambio de fase: la ISR ya no lo vuelve a poner
+            resetLimit2();  // después del cambio de fase: la ISR ya no lo vuelve a poner
             setDir2(true);
             updateStepTimer2(true);
         }
@@ -531,7 +572,14 @@ void handleMotor2() {
 
     case HOMING_BACKOFF2:
         if (!m2BackoffCleared) {
-            if (!homeSwitch) {
+            if (currentPosition2_steps >= HOMING_RELEASE_MAX_M2) {
+                haltMotor2();
+                Serial.println("Motor 2: homing abortado, el final de carrera no se libera (revisar cable/sensor NC)");
+            } else if (homeSwitch) {
+                released2Since = 0;
+            } else if (released2Since == 0) {
+                released2Since = millis() | 1;
+            } else if (millis() - released2Since >= LIMIT_RELEASE_MS) {
                 m2BackoffCleared = true;
                 currentPosition2_steps = 0;
                 targetPosition2_steps = HOMING_BACKOFF_STEPS_M2;
@@ -540,7 +588,7 @@ void handleMotor2() {
             updateStepTimer2(false);
             m2BackoffCleared = false;
             currentPosition2_steps = 0;
-            limit2Hit = false;
+            resetLimit2();
             currentState2 = HOMING_FINE2;
             setDir2(false);
             updateStepTimer2(true);
@@ -548,8 +596,8 @@ void handleMotor2() {
         break;
 
     case HOMING_FINE2:
-        if (homeSwitch || limit2Hit) {
-            limit2Hit = false;
+        if (limit2Hit) {
+            resetLimit2();
             haltMotor2();
             currentPosition2_steps = 0;
             Serial.println("Motor 2 homing preciso completado");

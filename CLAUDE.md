@@ -52,7 +52,7 @@ Motor control is **interrupt-driven** using ESP32 hardware timers:
 - Each motor has its own timer ISR that generates STEP pulses
 - State machines track motor phases (IDLE, RUNNING, HOMING, HOMING_BACKOFF, HOMING_FINE, PAUSE_AT_END, WAIT_SYNC_*, etc.)
 - Synchronization between motors is handled by `checkSync()` — each motor waits at WAIT_SYNC_END / WAIT_SYNC_START before proceeding
-- Homing is three-phase: fast approach → backoff → slow fine search
+- Homing is three-phase: fast approach → backoff → slow fine search. The ISR only accepts a limit hit after `LIMIT_FILTER_SAMPLES` consecutive active reads (no steps while confirming), and the backoff needs the switch released for `LIMIT_RELEASE_MS`. Both limits are NC to GND (active HIGH); limit 2 used to be NO, and motor noise on the weak internal pull-up faked hits
 
 **Step resolutions** (defined in `config.h`):
 - Both CL42T at 6400 PPR (scale these and `HOMING_BACKOFF_STEPS_*` if the DIP PPR changes)
@@ -65,7 +65,7 @@ The async web server (`ESPAsyncWebServer`) handles REST endpoints and a WebSocke
 
 REST endpoints follow the pattern `/action[motor]` — e.g., `/startboth`, `/stopboth`, `/homing`, `/homingmotor2`, `/speed1`, `/speed2`, `/moveby1`, `/moveby2`, `/movefast1`, `/stopfast1`, `/setretract1`, `/saveMem`, `/loadMem`, `/getsettings`.
 
-HTTP handlers run on the AsyncTCP task, so motion endpoints only enqueue a `Command` (FreeRTOS queue in `main.cpp`); `loop()` executes them via the API in `motor_logic.h`. Emergency stop sets `emergencyStop` immediately and is applied after the queue so it always wins. Motion commands are ignored unless the motor is `IDLE` (START while running does nothing). Physical buttons: START (GPIO16), STOP (GPIO17), EMERGENCY (GPIO18), HOME both motors (GPIO19), AC motor toggle (GPIO5); START and HOME are ignored unless both motors are IDLE. Hold-to-move (`/movefast*`) needs `/keepfast*` every 250 ms or the firmware stops after 1 s.
+HTTP handlers run on the AsyncTCP task, so motion endpoints only enqueue a `Command` (FreeRTOS queue in `main.cpp`); `loop()` executes them via the API in `motor_logic.h`. Emergency stop sets `emergencyStop` immediately and is applied after the queue so it always wins. It disables driver 1 but keeps driver 2 enabled (holding torque, no pulses): motor 2's actuator has a return spring that would back-drive the unpowered shaft and lose the zero. Motion commands are ignored unless the motor is `IDLE` (START while running does nothing). Physical buttons: START (GPIO16), STOP (GPIO17), EMERGENCY (GPIO18), HOME both motors (GPIO19), AC motor toggle (GPIO5); START and HOME are ignored unless both motors are IDLE. Hold-to-move (`/movefast*`) needs `/keepfast*` every 250 ms or the firmware stops after 1 s.
 
 Persistent settings (dist, retract, speed, delays) go through `applySetting()` so web, HMI and memories share validation and NVS keys. `hmiLoop()` runs in `loop()` and must never block (no waiting for Nextion replies; TX limited to 400 B per 100 ms).
 
