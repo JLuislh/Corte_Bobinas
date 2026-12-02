@@ -62,7 +62,7 @@ Todos son **Text**. Dales un `txt_maxl` suficiente: 24 basta para todos.
 | main | `tPos1`, `tPos2` | Posición de cada motor en pulgadas, 3 decimales |
 | main | `tEstado` | `LISTO`, `EN CICLO`, `REGRESANDO A CERO`, `BUSCANDO CERO`, `MOVIMIENTO MANUAL`, `PARO DE EMERGENCIA` |
 | main | `tAC` | `ENCENDIDO` / `APAGADO` (motor AC) |
-| main | `tMsg` | Avisos de 4 s ("Memoria 1 guardada", "Ignorado: motor en movimiento"…) |
+| main | `tMsg` | Avisos de 4 s ("Memoria 1 guardada", "Ignorado: en movimiento"…; máx. 24 caracteres) |
 | manual | `tPos1`, `tPos2`, `tMsg` | Igual que en main |
 | ajustes | `tMsg` | Igual que en main (vscope global) |
 | ajustes | `tD1`, `tD2` | Distancia del ciclo (pulg) |
@@ -176,6 +176,10 @@ printh 0A
 Si algún valor no es válido (vacío, negativo o velocidad < 50), ese ajuste no se cambia y la
 pantalla vuelve a mostrar el valor real.
 
+Si desde la pantalla ya se cargó o guardó una memoria (`LOAD n` / `SAVE n`), **GUARDAR también
+actualiza esa memoria** ("Guardado en memoria n"). Así, al volver a cargarla, no regresan los
+valores viejos.
+
 **Descartar cambios en `ajustes`:** un botón que mande `PAGE ajustes`.
 
 **Memorias:** `prints "SAVE 1",0` o `prints "LOAD 1",0`, y luego `printh 0A`.
@@ -192,3 +196,19 @@ pantalla vuelve a mostrar el valor real.
   100 ms, menos de lo que cabe en el búfer de TX.
 - Bytes que no son texto (los avisos de arranque de la Nextion, eventos con "Send Component ID")
   se descartan.
+- Al arrancar, el ESP32 le manda `baud=115200` a 9600, por si la pantalla quedó en la velocidad
+  de fábrica.
+
+## Si la pantalla no responde
+
+Abre el monitor serie (`platformio device monitor`) y reinicia el ESP32:
+
+- **`HMI: GPIO4 con pull-down=...`** revisa el cable TX de la pantalla → GPIO4 al arrancar:
+  - `TX de la pantalla conectado`: bien.
+  - `flotando`: el cable no llega a GPIO4.
+  - `en BAJO`: el cable está a GND, la pantalla está apagada o las tierras no están unidas.
+- **Cada comando recibido aparece como `HMI <- 'START'`.** Si tocas botones y no sale nada, la
+  pantalla no está enviando: revisa el cable TX → GPIO4.
+- **Conexión:** TX de la pantalla → GPIO4, RX de la pantalla → GPIO15 (se cruzan). Si la pantalla
+  usa su propia fuente de 5 V, une **GND con GND**, nunca con el positivo. Con las tierras mal
+  unidas, el TX llega a medir más de 3.3 V respecto al ESP32 y puede dañar el pin.

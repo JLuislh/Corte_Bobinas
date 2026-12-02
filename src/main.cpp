@@ -192,10 +192,22 @@ static void processCommands() {
 // Envía las posiciones de los motores a todos los clientes WebSocket
 void sendMotorPositions() {
     if (ws.count() == 0) return;
+    // Un navegador lento (pestaña en segundo plano, WiFi débil) no vacía su cola: si se le
+    // sigue encolando, la librería cierra la conexión. Se salta el envío hasta que se vacíe.
+    if (!ws.availableForWriteAll()) return;
+
+    // Solo si algo cambió, o cada 2 s con los motores quietos (y para clientes recién conectados)
+    static long lastPos1 = LONG_MIN, lastPos2 = LONG_MIN;
+    static bool lastAc = false;
+    static unsigned long lastSend = 0;
+    unsigned long now = millis();
+    long p1 = currentPosition_steps, p2 = currentPosition2_steps;
+    if (p1 == lastPos1 && p2 == lastPos2 && acMotorOn == lastAc && now - lastSend < 2000) return;
+    lastPos1 = p1; lastPos2 = p2; lastAc = acMotorOn; lastSend = now;
 
     JsonDocument doc;
-    doc["pos1"] = (float)currentPosition_steps / steps_per_unit_m1;
-    doc["pos2"] = (float)currentPosition2_steps / steps_per_unit_m2;
+    doc["pos1"] = (float)p1 / steps_per_unit_m1;
+    doc["pos2"] = (float)p2 / steps_per_unit_m2;
     doc["ac"] = acMotorOn;
 
     String jsonString;

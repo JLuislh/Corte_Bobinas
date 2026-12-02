@@ -131,6 +131,8 @@ static const struct {
 };
 
 // "SET D1=0.5 V1=400 ..." (uno o varios pares)
+static int activeMemory = 0;   // última memoria cargada/guardada desde la pantalla (0 = ninguna)
+
 static void handleSet(char *args) {
     int ok = 0, bad = 0;
     for (char *tok = strtok(args, " "); tok; tok = strtok(nullptr, " ")) {
@@ -149,13 +151,25 @@ static void handleSet(char *args) {
         }
         if (!found) bad++;
     }
-    hmiMessage(bad ? "Algun valor no es valido" : (ok ? "Ajustes guardados" : "Sin cambios"));
+    // También actualiza la última memoria cargada o guardada desde la pantalla: si no, al volver
+    // a cargarla regresarían los valores viejos.
+    char m[40];
+    if (bad) {
+        snprintf(m, sizeof(m), "Algun valor no es valido");
+    } else if (!ok) {
+        snprintf(m, sizeof(m), "Sin cambios");
+    } else if (activeMemory && saveMemory(activeMemory)) {
+        snprintf(m, sizeof(m), "Guardado en memoria %d", activeMemory);
+    } else {
+        snprintf(m, sizeof(m), "Ajustes guardados");
+    }
+    hmiMessage(m);
     // Reenvía los ajustes: si alguno se rechazó, la pantalla vuelve a mostrar el valor real
     invalidate("ajustes");
 }
 
 static void ignored(bool ok) {
-    if (!ok) hmiMessage("Ignorado: motor en movimiento");
+    if (!ok) hmiMessage("Ignorado: en movimiento");
 }
 
 static void handleLine(char *line) {
@@ -214,9 +228,11 @@ static void handleLine(char *line) {
         if (line[0] == 'S') {
             bool ok = saveMemory(n);
             snprintf(m, sizeof(m), ok ? "Memoria %d guardada" : "Memoria %d: error", n);
+            if (ok) activeMemory = n;
         } else {
             bool ok = loadMemory(n);
-            snprintf(m, sizeof(m), ok ? "Memoria %d cargada" : "Memoria %d vacia o invalida", n);
+            snprintf(m, sizeof(m), ok ? "Memoria %d cargada" : "Memoria %d vacia", n);
+            if (ok) activeMemory = n;
         }
         hmiMessage(m);
     } else {
@@ -236,6 +252,7 @@ static void readCommands() {
         if (c == '\n' || c == '\r') {
             if (!rxDiscard && rxLen > 0) {
                 rxLine[rxLen] = '\0';
+                Serial.printf("HMI <- '%s'\n", rxLine);
                 handleLine(rxLine);
             }
             rxLen = 0;
@@ -256,7 +273,35 @@ static void readCommands() {
 void hmiBegin() {
     hmi.setRxBufferSize(256);
     hmi.setTxBufferSize(1024);
+
+    // Si la pantalla quedó en 9600 (de fábrica, o Program.s sin baud=), se le ordena pasar a
+    // HMI_BAUD. Si ya estaba a HMI_BAUD, recibe basura que ignora. Solo corre en setup().
+    // Diagnóstico del cable pantalla(TX) -> GPIO4: en reposo la Nextion lo mantiene en alto.
+    // Con pull-down: 1 = cable conectado y pantalla encendida; 0 = no llega nada.
+    pinMode(HMI_RX_PIN, INPUT_PULLDOWN);
+    delay(5);
+    int lvlDown = digitalRead(HMI_RX_PIN);
+    pinMode(HMI_RX_PIN, INPUT_PULLUP);
+    delay(5);
+    int lvlUp = digitalRead(HMI_RX_PIN);
+    Serial.printf("HMI: GPIO%d con pull-down=%d, pull-up=%d (%s)\n", HMI_RX_PIN, lvlDown, lvlUp,
+                  lvlDown == 1 ? "TX de la pantalla conectado"
+                  : lvlUp == 0 ? "en BAJO: cable a GND o pantalla apagada"
+                               : "flotando: no llega el cable TX de la pantalla");
+
+    static const uint8_t END[3] = {0xFF, 0xFF, 0xFF};
+    hmi.begin(9600, SERIAL_8N1, HMI_RX_PIN, HMI_TX_PIN);
+    hmi.write(END, 3);
+    hmi.printf("baud=%d", HMI_BAUD);
+    hmi.write(END, 3);
+    hmi.flush();
+    delay(150);                      // la Nextion tarda en cambiar de velocidad
+    hmi.end();
+
     hmi.begin(HMI_BAUD, SERIAL_8N1, HMI_RX_PIN, HMI_TX_PIN);
+    hmi.write(END, 3);               // cierra cualquier instrucción a medias
+    while (hmi.available()) hmi.read();
+    Serial.printf("HMI: UART2 a %d baud (RX GPIO%d, TX GPIO%d)\n", HMI_BAUD, HMI_RX_PIN, HMI_TX_PIN);
     invalidate();
 }
 
