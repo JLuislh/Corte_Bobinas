@@ -139,7 +139,7 @@ def build():
         "2. Entradas del CL42T en modo 5 V (no 24 V). Con 3.3 V el opto recibe ~7-10 mA; si pierde pasos, usa el ULN2003 o un NPN por señal.",
         "3. GPIO12 (SSR): sin pull-up. Si está en HIGH al encender, el ESP32 no arranca. 110 VAC solo por el lado AC del relé.",
         "4. Si un motor gira al revés: DIR1_FORWARD_LEVEL / DIR2_FORWARD_LEVEL en include/config.h (sigue igual al pasar a la placa).",
-        "5. Al montar la placa con ULN2003 se vuelve a ánodo común: +5V a los \"+\" y J1/J2 a los \"-\" (ver README).",
+        "5. Al montar la placa con ULN2803 se vuelve a ánodo común: +5V a los \"+\" y J1/J2/J7 a los \"-\" (ver README).",
     ]
     for k, n in enumerate(notes):
         ax.text(1, 10.5 - k * 2.3, n, fontsize=7.6, va="top", color="#b00000" if k == 0 else "black")

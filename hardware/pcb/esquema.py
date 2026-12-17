@@ -2,8 +2,7 @@
 Dos pines con la misma etiqueta de red están conectados."""
 import pcb_layout as L
 
-NET_COLORS = {"GND": "#333333", "VMOT": "#d62728", "5V": "#ff7f0e", "5V_BUCK": "#ff7f0e",
-              "5V_IN": "#ff7f0e", "5V_HMI": "#ff7f0e"}
+NET_COLORS = {"GND": "#333333", "VMOT": "#d62728", "5V": "#ff7f0e", "5V_ESP": "#ff7f0e"}
 
 
 def net_color(n):
@@ -96,20 +95,20 @@ def write(path):
     s.box(205, 40, 46, "U1  ESP32 DevKitC (38 pines)", "resto de pines sin conectar", left, right)
     del pins
 
-    # --- U5 ULN2003 + CL42T
+    # --- U5 ULN2803 + CL42T
     ps = {int(p.pin): p for p in _pins("U5")}
-    s.box(110, 40, 30, "U5  ULN2003A", "optos de los dos CL42T y relé SSR",
-          [(f"{ps[k].label} ({k})", _net(ps[k].net)) for k in (1, 2, 3, 4, 5, 6, 7, 8)],
-          [(f"{ps[k].label} ({k})", _net(ps[k].net)) for k in (16, 15, 14, 13, 12, 11, 10, 9)])
-    s.box(25, 40, 22, "J1", "hacia CL42T motor 1 y SSR", [],
+    s.box(110, 40, 30, "U5  ULN2803A", "optos de los dos CL42T y relé SSR",
+          [(f"{ps[k].label} ({k})", _net(ps[k].net)) for k in range(1, 10)],
+          [(f"{ps[k].label} ({k})", _net(ps[k].net)) for k in range(18, 9, -1)])
+    s.box(25, 40, 22, "J1", "hacia CL42T motor 1", [],
           [(f"{k + 1}: {p.label}", p.net) for k, p in enumerate(_pins("J1"))])
     for n, (y, sfx) in enumerate(((95, ""), (165, "2"))):
-        cl = [("PUL+", "5V_BUCK"), ("PUL-", f"PUL{sfx}-"), ("DIR+", "5V_BUCK"), ("DIR-", f"DIR{sfx}-"),
-              ("ENA+", "5V_BUCK"), ("ENA-", f"ENA{sfx}-")]
+        cl = [("PUL+", "5V"), ("PUL-", f"PUL{sfx}-"), ("DIR+", "5V"), ("DIR-", f"DIR{sfx}-"),
+              ("ENA+", "5V"), ("ENA-", f"ENA{sfx}-")]
         s.box(25, y, 22, f"CL42T (motor {n + 1})", "driver externo, fuera de la placa", [], cl)
     s.text(25, 213, "Motor, encoder y fuente de cada", 2.4, color="#555")
     s.text(25, 216.5, "CL42T van directo al driver.", 2.4, color="#555")
-    s.box(175, 125, 24, "Relé SSR (externo)", "DC->AC, entrada 3-32 VDC", [("+", "5V_BUCK"), ("-", "SSR-")],
+    s.box(175, 125, 24, "Relé SSR (externo)", "DC->AC, entrada 3-32 VDC", [("+", "5V"), ("-", "SSR-")],
           [("L1/L2", None)])
     s.text(175, 153, "110 VAC: línea -> SSR -> motor AC.", 2.4, color="#c00")
     s.text(175, 156.5, "Nunca pasa por esta placa.", 2.4, color="#c00")
@@ -121,29 +120,31 @@ def write(path):
         s.box(x, y, 22, f"{ref}", title, [], left) if x < 100 else s.box(x, y, 22, ref, title, left, [])
 
     jbox("J2", 110, 135, "hacia CL42T motor 2")
-    jbox("J3", 25, 230, "Entrada 12-24 V")
+    jbox("J3", 25, 230, "Entrada 24 V")
+    jbox("J7", 160, 175, "Relé SSR")
     jbox("J4", 330, 45, "Finales de carrera")
     jbox("J5", 330, 85, "Botones (a GND)")
     jbox("J6", 330, 125, "Pantalla Nextion (pines de la pantalla)")
 
     # --- Potencia
     buck = [(p.label, p.net) for p in _pins("U4")]
-    s.box(120, 230, 30, "U4  Buck LM2596 (externo)", "por cable, ajustar a 5.1 V",
-          [b for b in buck if b[0] in ("IN+", "GND")], [b for b in buck if b[0].startswith("OUT")])
-    s.box(205, 230, 16, "D1  1N5819", "Schottky", [("A", "5V_IN")], [("K", "5V")])
-    s.text(120, 268, "OUT+, OUT+ ESP y OUT+ HMI: tres cables desde el OUT+ del buck (5V_BUCK = 5V_IN = 5V_HMI).", 2.4, color="#555")
+    s.box(120, 230, 30, "U4  LM2596S (en la placa)", "ajustar a 5.1 V antes de montar",
+          [b for b in buck if b[0].startswith("IN")], [b for b in buck if b[0].startswith("OUT")])
+    s.box(205, 230, 16, "D1  1N5819", "Schottky", [("A", "5V")], [("K", "5V_ESP")])
+    s.text(120, 262, "5V = optos de los CL42T, relé SSR, pantalla (J6) y, por D1, el ESP32 (5V_ESP).", 2.4, color="#555")
 
     # --- Notas
     notes = [
-        "Motores 1 y 2 = CL42T (lazo cerrado, externos): ESP32 -> ULN2003 -> optos en ánodo común a +5V.",
+        "Motores 1 y 2 = CL42T (lazo cerrado, externos): ESP32 -> ULN2803 -> optos en ánodo común a +5V.",
         "  GPIO en HIGH = opto encendido. EN en HIGH = CL42T deshabilitado.",
-        "  El ULN2003 tiene pull-down interno: al arrancar el ESP32 los optos quedan apagados.",
-        "  Motor 1: canales 1-3 -> J1.  Motor 2: canales 7/6/5 (DIR/PUL/ENA) -> J2.",
+        "  El ULN2803 tiene resistencia interna a GND: al arrancar el ESP32 los optos quedan apagados.",
+        "  Canales 8..2 en el orden de los pines del ESP32: motor 1 (8-6) -> J1, motor 2 (5-3) -> J2, SSR (2) -> J7.",
         "  Pulsos por vuelta (PPR) en los DIP de cada CL42T: deben coincidir con config.h.",
         "El GND del ESP32 (L14/R7) se une dentro del módulo. Entradas con pull-up interno.",
-        "D1 evita que el USB alimente el buck y viceversa.",
-        "Motor AC: botón AC (GPIO5) enciende/apaga; GPIO12 -> ULN2003 canal 4 -> SSR-.",
-        "  GPIO12 es pin de arranque: el ULN2003 lo mantiene en LOW, relé apagado al encender.",
+        "El LM2596S (24 V -> 5.1 V) alimenta todo, también el ESP32: no hace falta el USB.",
+        "  D1 evita que el USB (al programar) alimente los optos y la pantalla.",
+        "Motor AC: botón AC (GPIO5) enciende/apaga; GPIO12 -> ULN2803 canal 2 -> SSR-.",
+        "  GPIO12 es pin de arranque: el ULN2803 lo mantiene en LOW, relé apagado al encender.",
         "  El paro de emergencia (botón, web u OTA) siempre apaga el motor AC.",
         "Pantalla Nextion (J6, UART2 a 3.3 V): GPIO4 = RX <- TX pantalla, GPIO15 = TX -> RX pantalla.",
         "  GPIO15 es pin de arranque: en reposo queda en HIGH (su valor por defecto).",

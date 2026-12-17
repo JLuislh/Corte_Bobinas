@@ -160,7 +160,7 @@ static void setDir2(bool forward) {
     digitalWrite(DIR2_PIN, forward ? DIR2_FORWARD_LEVEL : !DIR2_FORWARD_LEVEL);
 }
 
-// CL42T vía ULN2003: GPIO HIGH = opto ENA encendido = driver deshabilitado.
+// CL42T vía ULN2803: GPIO HIGH = opto ENA encendido = driver deshabilitado.
 // El driver queda habilitado en reposo (sostiene la posición del homing) y solo se
 // deshabilita con el paro de emergencia. Al habilitarse, el CL42T se reajusta y no acepta
 // pulsos durante unos ms: se espera ENABLE_SETTLE_MS antes del primer paso.

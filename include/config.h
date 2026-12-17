@@ -6,13 +6,13 @@
 // --- PINES ---
 // Asignación ligada a la PCB de una cara (hardware/pcb). Si cambias un pin aquí,
 // hay que regenerar la placa: hardware/pcb/.venv/Scripts/python.exe hardware/pcb/generar_pcb.py
-// Motores 1 y 2: drivers externos CL42T (lazo cerrado). DIR/STEP/EN pasan por un ULN2003 a
+// Motores 1 y 2: drivers externos CL42T (lazo cerrado). DIR/STEP/EN pasan por un ULN2803 a
 //          sus optos (ánodo común a +5V): GPIO HIGH = opto encendido. EN HIGH = CL42T deshabilitado.
 //   ESP32 columna izquierda (de arriba a abajo): 32,33,25 -> Motor 1 | 26,27,14 -> Motor 2
 //   ESP32 columna derecha: 23,22 finales de carrera | 19,18,5,17,16 botones | 4,15 pantalla
 //   GPIO14 da pulsos al arrancar: por eso es ENABLE (solo habilita/deshabilita) y no STEP.
-// Motor AC 110 V: GPIO12 -> ULN2003 (canal 4) -> SSR- (SSR+ a +5V). GPIO12 es pin de
-//   arranque y debe estar en LOW al encender: el ULN2003 y el pull-down interno lo
+// Motor AC 110 V: GPIO12 -> ULN2803 (canal 2) -> SSR- (SSR+ a +5V). GPIO12 es pin de
+//   arranque y debe estar en LOW al encender: el ULN2803 y el pull-down interno lo
 //   garantizan, así que el relé queda apagado al arrancar. No poner pull-up en GPIO12.
 #define DIR_PIN           32   // -> CL42T DIR
 #define STEP_PIN          33   // -> CL42T PUL
@@ -27,7 +27,7 @@
 #define EMERGENCY_STOP_PIN       18
 #define HOME_BUTTON_PIN          19   // Homing de ambos motores (NO a GND, pull-up interno)
 #define AC_BUTTON_PIN             5   // Arranque/paro del motor AC (NO a GND, pull-up interno)
-#define AC_MOTOR_PIN             12   // -> ULN2003 -> relé de estado sólido (HIGH = motor AC encendido)
+#define AC_MOTOR_PIN             12   // -> ULN2803 -> relé de estado sólido (HIGH = motor AC encendido)
 // Pantalla Nextion NX8048P070 en J6 (UART2 reasignado; 16/17 son botones).
 // GPIO15 es pin de arranque y en reposo el TX queda en HIGH, que es su valor por defecto.
 #define HMI_RX_PIN                4   // <- TX de la pantalla

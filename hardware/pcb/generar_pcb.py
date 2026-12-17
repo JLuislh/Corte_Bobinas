@@ -39,25 +39,24 @@ NAME = "corte_bobinas"
 MM = 25.4
 
 WIRE = [  # red / borne, corriente, calibre
-    ("VMOT y GND (J3): solo alimenta el buck", "< 1 A", "AWG 20-22"),
-    ("Buck IN+ y GND (IN-/OUT- unidos en el módulo)", "0.5-1 A", "AWG 22"),
-    ("Buck OUT+ -> pads OUT+ (optos), OUT+ ESP y OUT+ HMI: TRES cables", "1.5 A", "AWG 22"),
+    ("J3: 24 V de la fuente de los CL42T -> módulo LM2596S (en la placa)", "< 1 A", "AWG 20-22"),
     ("Pantalla Nextion (J6): su cable de 4 hilos, máx. ~1 m, lejos de motores y 110 V", "0.5 A", "el del kit"),
     ("CL42T motor 1: +5V, PUL-, DIR-, ENA- (J1)", "20 mA", "AWG 24-26"),
     ("CL42T motor 2: +5V, PUL-, DIR-, ENA- (J2)", "20 mA", "AWG 24-26"),
     ("Fuente y motores de los CL42T: directo a cada driver, no por esta placa", "según motor", "AWG 18"),
-    ("Relé SSR: J1 +5V -> SSR+ (3-32 VDC), J1 SSR- -> SSR-", "< 20 mA", "AWG 24"),
+    ("Relé SSR: J7 SSR+ -> SSR+ (3-32 VDC), J7 SSR- -> SSR-", "< 20 mA", "AWG 24"),
     ("110 VAC del motor: SOLO por el relé SSR, nunca por esta placa", "según motor", "AWG 14-16"),
     ("Finales y botones (J4, J5)", "< 1 mA", "AWG 24 (blindado si > 2 m)"),
 ]
 BOM = [
-    ("U1", "ESP32 DevKitC 38 pines + 2 headers hembra 1x19 (filas a 1.0\")"),
-    ("U5", "ULN2003A DIP-16 + zócalo DIP-16"),
-    ("U4", "Módulo buck LM2596 (EXTERNO, por cable), ajustado a 5.1 V"),
-    ("D1", "1N5819 Schottky"),
-    ("J1", "Bornera 5 pines paso 0.2\" -> CL42T motor 1 y relé SSR"),
+    ("U1", "ESP32 38 pines, filas a 0.9\" (22.86 mm) + 2 headers hembra 1x19"),
+    ("U5", "ULN2803A DIP-18 + zócalo DIP-18"),
+    ("U4", "Módulo LM2596S (azul ~43x21 mm) SOBRE la placa con 4 pines. Ajustar a 5.1 V ANTES de montar"),
+    ("D1", "1N5819 Schottky (el USB no alimenta la placa)"),
+    ("J1", "Bornera 4 pines paso 0.2\" -> CL42T motor 1"),
     ("J2", "Bornera 4 pines paso 0.2\" -> CL42T motor 2"),
-    ("J3", "Bornera 2 pines paso 0.2\" -> 12-24 V"),
+    ("J7", "Bornera 2 pines paso 0.2\" -> relé SSR"),
+    ("J3", "Bornera 2 pines paso 0.2\" -> 24 V"),
     ("J4", "Bornera 3 pines paso 0.2\" -> finales"),
     ("J5", "Bornera 6 pines paso 0.2\" -> botones (incluye AC)"),
     ("J6", "Header macho 1x4 paso 0.1\" (o JST-XH 4p) -> pantalla Nextion NX8048P070"),
@@ -176,32 +175,39 @@ def silk(ax, fs):
             else:
                 txt(p.x - 0.06, p.y, name, small, ha="right")
         elif p.ref == "U5" and p.net != "NC":
-            txt(p.x + (0.06 if p.x > 0.9 else -0.06), p.y, p.label, small,
-                ha="left" if p.x > 0.9 else "right")
-        elif p.ref == "J6":   # header angosto: etiquetas a la derecha, el pad OUT+ HMI queda a la izquierda
+            east = p.x > (L.ULN_XW + L.ULN_XE) / 2
+            txt(p.x + (0.06 if east else -0.06), p.y, p.label, small, ha="left" if east else "right")
+        elif p.ref == "J6":   # header angosto: etiquetas a la derecha
             txt(p.x + 0.06, p.y, p.label, small * 0.9, ha="left", weight="bold")
         elif p.ref.startswith("J"):
             dx = 0.1 if p.x < 1 else -0.1
             txt(p.x + dx, p.y, p.label, small, ha="left" if dx > 0 else "right", weight="bold")
-        elif p.ref in ("U4",):
-            txt(p.x, p.y + 0.085, "buck " + p.label, small * 0.9, weight="bold")
+        elif p.ref == "U4":   # etiquetas hacia dentro del módulo
+            west = p.x < L.MOD_X + L.MOD_DX / 2
+            txt(p.x + (0.1 if west else -0.1), p.y, p.label, small, weight="bold",
+                ha="left" if west else "right")
 
     cx = (L.XL + L.XR) / 2
-    txt(cx, L.esp_y(5), "U1  ESP32 DevKitC", fs * 1.2, weight="bold")
+    txt(cx, L.esp_y(5), "U1  ESP32\n38 pines", fs * 1.2, weight="bold")
     txt(cx, L.ESP_TOP + 0.1, "▲ ANTENA (sin cobre debajo) ▲", small)
     txt(cx, L.esp_y(19) - 0.11, "▼ USB ▼", small)
-    txt((L.ULN_XW + L.ULN_XE) / 2, L.uln_xy(4)[1], "U5\nULN2003A", small, weight="bold", rotation=90)
+    txt((L.ULN_XW + L.ULN_XE) / 2, L.uln_xy(5)[1], "U5\nULN2803A", small, weight="bold", rotation=90)
+    # módulo LM2596S
+    mx, my = L.MOD_X + L.MOD_DX / 2, L.MOD_Y + L.MOD_DY / 2
+    txt(mx, my + 0.08, "U4  LM2596S  (24 V -> 5.1 V)", fs, weight="bold")
+    txt(mx, my - 0.06, "componentes hacia arriba", small)
+    txt(mx, my - 0.15, "ajustar a 5.1 V ANTES de soldarlo", small, color="#c00")
     # muesca del pin 1 (abajo, girado 180°)
     ax.add_patch(matplotlib.patches.Wedge(((L.ULN_XW + L.ULN_XE) / 2, L.uln_xy(1)[1] - 0.06), 0.035,
                                           0, 180, fc="black"))
     txt(L.uln_xy(1)[0] + 0.07, L.uln_xy(1)[1] - 0.05, "pin 1", small, ha="left")
-    # D1 con banda en el cátodo
-    ax.add_patch(Rectangle((L.D1_X - 0.05, L.D1_YK + 0.09), 0.1, 0.03, color="black"))
+    # D1 con banda en el cátodo (arriba, hacia el ESP32)
+    ax.add_patch(Rectangle((L.D1_X - 0.05, L.D1_YK - 0.12), 0.1, 0.03, color="black"))
     txt(L.D1_X - 0.11, (L.D1_YA + L.D1_YK) / 2, "D1 1N5819", small, rotation=90)
     # borneras
-    txt(-0.12, sum(L.J2_Y) / len(L.J2_Y), "J2 → CL42T M2", small, weight="bold", rotation=90)
-    txt(L.X_TB_L, L.J3_V + 0.1, "J3 12-24V", small * 0.9, weight="bold")
-    txt(-0.12, sum(L.J1_Y) / len(L.J1_Y), "J1 → CL42T M1 + SSR", small, weight="bold", rotation=90)
+    for ys, s in ((L.J1_Y, "J1 → CL42T M1"), (L.J2_Y, "J2 → CL42T M2"), (L.J7_Y, "J7 SSR"),
+                  ([L.J3_V, L.J3_G], "J3 24V")):
+        txt(-0.12, sum(ys) / len(ys), s, small, weight="bold", rotation=90)
     txt(L.X_TB_R, max(L.J4_Y) + 0.13, "J4 FINALES", small, weight="bold")
     txt(L.BOARD_W - 0.07, sum(L.J5_Y) / len(L.J5_Y), "J5 BOTONES", small, weight="bold", rotation=90)
     txt(L.BOARD_W - 0.07, sum(L.J6_Y) / len(L.J6_Y), "J6 NEXTION", small * 0.9, weight="bold", rotation=90)
@@ -212,9 +218,9 @@ def write_pdf(G, report, path):
     with PdfPages(path) as pdf:
         # ---- pág. 1: montaje 2:1
         fig = plt.figure(figsize=(11, 8.5))
-        m = 0.3
+        m = 0.25
         wx, wy = (L.BOARD_W + 2 * m) * 2, (L.BOARD_H + 2 * m) * 2
-        ax = fig.add_axes([(11 - wx) / 2 / 11, 0.35 / 8.5, wx / 11, wy / 8.5])
+        ax = fig.add_axes([(11 - wx) / 2 / 11, 0.3 / 8.5, wx / 11, wy / 8.5])
         ax.set_xlim(-m, L.BOARD_W + m)
         ax.set_ylim(-m, L.BOARD_H + m)
         ax.axis("off")
@@ -225,10 +231,11 @@ def write_pdf(G, report, path):
         for x in (0, 0.5, 1):
             ax.plot([x, x], [-0.23, -0.17], color="black", lw=1)
         ax.text(1.05, -0.2, "1\" de placa (debe medir 2\" = 50.8 mm impreso al 100%)", fontsize=7, va="center")
-        fig.text(0.5, 0.965, "CORTE DE BOBINAS v4 — Guía de montaje, escala 2:1, vista desde COMPONENTES",
+        fig.text(0.5, 0.965, "CORTE DE BOBINAS v5 — Guía de montaje, escala 2:1, vista desde COMPONENTES",
                  ha="center", fontsize=14, weight="bold")
-        fig.text(0.5, 0.94, "Motores 1 y 2: CL42T externos (vía ULN2003)  ·  "
-                 "Buck LM2596 externo por cable  ·  Motor AC 110 V por relé SSR externo", ha="center", fontsize=9)
+        fig.text(0.5, 0.94, "Motores 1 y 2: CL42T externos (vía ULN2803)  ·  LM2596S sobre la placa: "
+                 "24 V -> 5 V para todo, también el ESP32  ·  Motor AC 110 V por relé SSR externo",
+                 ha="center", fontsize=9)
         pdf.savefig(fig)
         plt.close(fig)
 
@@ -253,8 +260,10 @@ def write_pdf(G, report, path):
             "  cada red = 1 región continua · sin cortos · sin cobre flotante unido a redes: OK",
             "Antes de grabar: importar el DXF en LightBurn/EzCad EN PULGADAS y comprobar que la placa mida "
             f"{L.BOARD_W:.2f}\" x {L.BOARD_H:.2f}\" ({L.BOARD_W * MM:.1f} x {L.BOARD_H * MM:.1f} mm).",
-            "Grabar SOLO la capa AISLAMIENTO del archivo _espejado (relleno, par-impar). "
-            "Medir pasos reales: borneras 0.2\", filas ESP32 1.0\", ULN2003 0.3\", D1 0.3\".",
+            "Grabar SOLO la capa AISLAMIENTO del archivo _espejado (relleno, par-impar).",
+            "Medir pasos reales: borneras 0.2\", filas ESP32 0.9\", ULN2803 0.3\", D1 0.3\",",
+            f"agujeros del LM2596S {L.MOD_DX:.2f}\" x {L.MOD_DY:.2f}\" ({L.MOD_DX * MM:.1f} x "
+            f"{L.MOD_DY * MM:.1f} mm) entre centros (IN+ a OUT+ y IN+ a IN-).",
         ]
         fig.text(0.05, y - 0.03, "\n".join(lines), fontsize=8, va="top", family="monospace")
         pdf.savefig(fig)

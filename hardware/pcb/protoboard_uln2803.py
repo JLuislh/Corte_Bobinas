@@ -1,6 +1,6 @@
 """Hoja de conexiones para protoboard CON ULN2803 (PDF + PNG).
 
-Mismos canales que la placa (ULN2003): 1-3 motor 1, 4 relé SSR, 5-7 motor 2, 8 libre.
+Canales de prueba: 1-3 motor 1, 4 relé SSR, 5-7 motor 2, 8 libre (la placa V5 usa otro orden, 8..2).
 CL42T en ÁNODO COMÚN: +5V a PUL+/DIR+/ENA+ y SSR+; las salidas del ULN2803 a los "-".
 El firmware no cambia. Los GPIO salen de pcb_layout.PINOUT (iguales a include/config.h).
 
@@ -54,7 +54,7 @@ def build():
     fig = plt.figure(figsize=(11, 8.5))
     fig.text(0.5, 0.965, "CORTE DE BOBINAS — Protoboard CON ULN2803 (ánodo común)",
              ha="center", fontsize=15, weight="bold")
-    fig.text(0.5, 0.937, "Mismos canales que la placa. El firmware no cambia: GPIO en HIGH -> el ULN "
+    fig.text(0.5, 0.937, "El firmware no cambia: GPIO en HIGH -> el ULN "
              "jala el \"-\" a GND -> opto encendido.", ha="center", fontsize=9, color="#555")
     ax = fig.add_axes([0.02, 0.02, 0.96, 0.89])
     ax.set_xlim(0, 110)
@@ -150,7 +150,7 @@ def build():
         "2. ULN2803 pin 9 (GND) unido al GND del ESP32. Pin 10 (COM) sin conectar. Entrada 8 sin usar: a GND.",
         "3. Salida = 19 - entrada: canal 1 entra por el pin 1 y sale por el 18 ... canal 7 entra por el 7 y sale por el 12.",
         "4. Firmware y sentido de giro sin cambios (DIR1/DIR2_FORWARD_LEVEL igual que antes). GPIO12 sin pull-up.",
-        "5. En la placa va un ULN2003 (DIP-16): mismos canales; el ULN2803 (DIP-18) no cabe en esa huella.",
+        "5. La placa V5 también lleva ULN2803, con los canales 8..2 en el orden de los pines del ESP32 (ver la guía de montaje).",
     ]
     for k, n in enumerate(notes):
         ax.text(1, 10.5 - k * 2.3, n, fontsize=7.6, va="top", color="#b00000" if k == 0 else "black")

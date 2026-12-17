@@ -19,12 +19,12 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "salida")
 
 # (red, función, GPIO anterior o None si es nueva, destino)
 FUNCS = [
-    ("DIR1", "Motor 1 DIR", 12, "ULN 1B -> CL42T 1 DIR- (J1)"),
-    ("STEP1", "Motor 1 STEP / PUL", 14, "ULN 2B -> CL42T 1 PUL- (J1)"),
-    ("EN1", "Motor 1 ENABLE", 25, "ULN 3B -> CL42T 1 ENA- (J1)"),
-    ("DIR2", "Motor 2 DIR", 27, "ULN 7B -> CL42T 2 DIR- (J2)"),
-    ("STEP2", "Motor 2 STEP / PUL", 15, "ULN 6B -> CL42T 2 PUL- (J2)"),
-    ("EN2", "Motor 2 ENABLE", 4, "ULN 5B -> CL42T 2 ENA- (J2)"),
+    ("DIR1", "Motor 1 DIR", 12, "ULN 8B -> CL42T 1 DIR- (J1)"),
+    ("STEP1", "Motor 1 STEP / PUL", 14, "ULN 7B -> CL42T 1 PUL- (J1)"),
+    ("EN1", "Motor 1 ENABLE", 25, "ULN 6B -> CL42T 1 ENA- (J1)"),
+    ("DIR2", "Motor 2 DIR", 27, "ULN 5B -> CL42T 2 DIR- (J2)"),
+    ("STEP2", "Motor 2 STEP / PUL", 15, "ULN 4B -> CL42T 2 PUL- (J2)"),
+    ("EN2", "Motor 2 ENABLE", 4, "ULN 3B -> CL42T 2 ENA- (J2)"),
     ("LIM1", "Final de carrera M1", 13, "Switch NC a GND"),
     ("LIM2", "Final de carrera M2", 26, "Switch NC a GND"),
     ("HOME", "Botón HOME", 19, "Botón NO a GND"),
@@ -32,7 +32,7 @@ FUNCS = [
     ("STOP", "Botón STOP", 17, "Botón NO a GND"),
     ("START", "Botón START", 16, "Botón NO a GND"),
     ("BTN_AC", "Botón motor AC (NUEVO)", None, "Botón NO a GND"),
-    ("SSR", "Relé SSR motor AC (NUEVO)", None, "ULN 4B -> SSR- (nota 3)"),
+    ("SSR", "Relé SSR motor AC (NUEVO)", None, "ULN 2B -> SSR- (J7, nota 3)"),
     ("HMI_RX", "Nextion: RX ESP32 (NUEVO)", None, "TX de la pantalla (J6)"),
     ("HMI_TX", "Nextion: TX ESP32 (NUEVO)", None, "RX de la pantalla (J6)"),
 ]
@@ -133,12 +133,12 @@ def draw_table(ax):
 NOTES = [
     "1. Recablea TODO antes de subir el firmware nuevo: varios GPIO cambiaron de función.",
     "   Ojo con GPIO4 (antes ENABLE motor 2, ahora RX de la pantalla), GPIO5 (botón AC), GPIO12 (relé SSR) y GPIO14.",
-    "2. Los DOS motores son CL42T vía ULN2003 (ánodo común +5V). ENABLE LOW = habilitado. Sin SLEEP.",
+    "2. Los DOS motores son CL42T vía ULN2803 (ánodo común +5V). ENABLE LOW = habilitado. Sin SLEEP.",
     "   Finales: M1 y M2 activos en HIGH (NC a GND). Todos con pull-up interno.",
-    "3. Relé SSR: en la placa va GPIO12 -> ULN2003 -> SSR-, con SSR+ a +5V. En pruebas sin ULN2003:",
+    "3. Relé SSR: en la placa va GPIO12 -> ULN2803 -> SSR- (J7), con SSR+ a +5V. En pruebas sin ULN:",
     "   GPIO12 -> SSR+ y SSR- -> GND (3.3 V, justo en el mínimo de 3 V del relé). Nunca pongas pull-up en GPIO12:",
     "   si está en HIGH al encender, el ESP32 no arranca.",
-    "4. GND común: ESP32, ULN2003 (pin 8), buck, botones y finales deben compartir GND.",
+    "4. GND común: ESP32, ULN2803 (pin 9), LM2596, botones y finales deben compartir GND.",
     "5. Firmware: platformio run --target upload  ·  Página web: platformio run --target uploadfs",
 ]
 
