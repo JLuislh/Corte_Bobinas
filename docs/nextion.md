@@ -90,6 +90,7 @@ Cada comando se manda con `prints "...",0` seguido de `printh 0A`.
 | `J1S` / `J2S` | Fin del jog (al **soltar**) |
 | `MOV1 <d>` / `MOV2 <d>` | Mover `d` pulgadas; negativo = atrás. Ej.: `MOV1 -0.25` |
 | `SET D1=0.5 R1=0 V1=400 ...` | Cambia y guarda ajustes (uno o varios pares, separados por espacio). Claves: `D1 R1 V1 PI1 PF1 D2 R2 V2 PI2 PF2` |
+| `ADJ D1 0.0005` / `ADJ D1 -0.0005` | Suma o resta al ajuste **guardado** y lo guarda al momento (botones +/- de `ajustes`). Las pulgadas se redondean a 0.0005; nunca baja de 0. Solo se reenvía ese campo |
 | `SAVE n` / `LOAD n` | Guarda / carga la memoria 1-3 (las mismas que la web) |
 | `HELLO` | La pantalla arrancó: el ESP32 reenvía todo |
 | `PAGE <página>` | La página se recargó: el ESP32 reenvía sus objetos |

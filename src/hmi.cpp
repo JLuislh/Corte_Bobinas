@@ -98,6 +98,12 @@ static void invalidate(const char *page = nullptr) {
             strcpy(fields[i].last, "\x01");
 }
 
+// Igual, para un solo objeto ("ajustes.tD1").
+static void invalidateObj(const char *obj) {
+    for (size_t i = 0; i < FIELD_COUNT; i++)
+        if (strcmp(fields[i].obj, obj) == 0) strcpy(fields[i].last, "\x01");
+}
+
 static bool needBkcmd = true;
 
 // Bytes por envío (cada SEND_PERIOD_MS). A 115200 baud salen ~1150 B en 100 ms, así que el
@@ -130,29 +136,17 @@ static const struct {
     {"D2", SET_DIST2}, {"R2", SET_RET2}, {"V2", SET_SPEED2}, {"PI2", SET_DSTART2}, {"PF2", SET_DEND2},
 };
 
-// "SET D1=0.5 V1=400 ..." (uno o varios pares)
 static int activeMemory = 0;   // última memoria cargada/guardada desde la pantalla (0 = ninguna)
 
-static void handleSet(char *args) {
-    int ok = 0, bad = 0;
-    for (char *tok = strtok(args, " "); tok; tok = strtok(nullptr, " ")) {
-        char *eq = strchr(tok, '=');
-        if (!eq) { bad++; continue; }
-        *eq = '\0';
-        char *end;
-        float v = strtof(eq + 1, &end);
-        bool found = false;
-        for (const auto &k : SETTING_KEYS) {
-            if (strcasecmp(tok, k.key) == 0) {
-                found = true;
-                if (end != eq + 1 && *end == '\0' && applySetting(k.s, v)) ok++;
-                else bad++;
-            }
-        }
-        if (!found) bad++;
-    }
-    // También actualiza la última memoria cargada o guardada desde la pantalla: si no, al volver
-    // a cargarla regresarían los valores viejos.
+static const Setting *findSetting(const char *key) {
+    for (const auto &k : SETTING_KEYS)
+        if (strcasecmp(key, k.key) == 0) return &k.s;
+    return nullptr;
+}
+
+// Aviso tras cambiar ajustes. También actualiza la última memoria cargada o guardada desde la
+// pantalla: si no, al volver a cargarla regresarían los valores viejos.
+static void reportSaved(int ok, int bad) {
     char m[40];
     if (bad) {
         snprintf(m, sizeof(m), "Algun valor no es valido");
@@ -164,8 +158,43 @@ static void handleSet(char *args) {
         snprintf(m, sizeof(m), "Ajustes guardados");
     }
     hmiMessage(m);
+}
+
+// "SET D1=0.5 V1=400 ..." (uno o varios pares)
+static void handleSet(char *args) {
+    int ok = 0, bad = 0;
+    for (char *tok = strtok(args, " "); tok; tok = strtok(nullptr, " ")) {
+        char *eq = strchr(tok, '=');
+        if (!eq) { bad++; continue; }
+        *eq = '\0';
+        char *end;
+        float v = strtof(eq + 1, &end);
+        const Setting *s = findSetting(tok);
+        if (s && end != eq + 1 && *end == '\0' && applySetting(*s, v)) ok++;
+        else bad++;
+    }
+    reportSaved(ok, bad);
     // Reenvía los ajustes: si alguno se rechazó, la pantalla vuelve a mostrar el valor real
     invalidate("ajustes");
+}
+
+// "ADJ D1 0.0005" / "ADJ D1 -0.0005": botones +/- de ajustes. Suma al valor guardado (no a lo
+// tecleado sin guardar) y guarda al momento, como los botones de la web. Sin bajar de 0.
+static void handleAdjust(char *args) {
+    char *sp = strchr(args, ' ');
+    if (!sp) { reportSaved(0, 1); return; }
+    *sp = '\0';
+    char *end;
+    float d = strtof(sp + 1, &end);
+    const Setting *s = findSetting(args);
+    if (!s || end == sp + 1 || *end != '\0' || isnan(d)) { reportSaved(0, 1); return; }
+    float v = getSetting(*s) + d;
+    reportSaved(applySetting(*s, v < 0 ? 0 : v) ? 1 : 0, 0);
+    // Solo ese campo: los demás conservan lo que se esté tecleando
+    char obj[16];
+    snprintf(obj, sizeof(obj), "ajustes.t%s", args);
+    for (char *c = obj + 9; *c; c++) *c = toupper(*c);
+    invalidateObj(obj);
 }
 
 static void ignored(bool ok) {
@@ -222,6 +251,8 @@ static void handleLine(char *line) {
         ignored(ok);
     } else if (!strcmp(line, "SET")) {
         handleSet(args);
+    } else if (!strcmp(line, "ADJ")) {
+        handleAdjust(args);
     } else if (!strcmp(line, "SAVE") || !strcmp(line, "LOAD")) {   // "SAVE 2"
         int n = atoi(args);
         char m[32];

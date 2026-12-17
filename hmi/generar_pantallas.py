@@ -88,8 +88,8 @@ main = Page("main", 0, "CORTE DE BOBINAS", postinit=(
     "if(arrancado==0)\n{\n  arrancado=1\n  " + cmd("HELLO").replace("\n", "\n  ") + "\n}\n" + cmd("PAGE main")))
 main.texts += [
     Text("tEstado", 330, 10, 450, 44, 1, "LISTO", color=AMBER),
-    Text("tPos1", 40, 112, 330, 84, 2, "0.000"),
-    Text("tPos2", 430, 112, 330, 84, 2, "0.000"),
+    Text("tPos1", 40, 112, 330, 84, 2, "0.0000"),
+    Text("tPos2", 430, 112, 330, 84, 2, "0.0000"),
     Text("tMsg", 20, 222, 560, 34, 0, "", field=False, xcen=0, color=AMBER),
     Text("tAC", 640, 222, 140, 34, 0, "APAGADO"),
 ]
@@ -112,7 +112,7 @@ manual.buttons.append(Button("bVolver", "VOLVER", 640, 8, 145, 48, "gris", relea
 for m, x0 in ((1, 20), (2, 410)):
     manual.panels.append((x0, 68, 370, 66))
     manual.labels.append((x0 + 14, 88, f"MOTOR {m}", 26, MUTED))
-    manual.texts.append(Text(f"tPos{m}", x0 + 150, 74, 210, 54, 1, "0.000"))
+    manual.texts.append(Text(f"tPos{m}", x0 + 150, 74, 210, 54, 1, "0.0000"))
     manual.timers.append((f"tmJog{m}", 200, cmd(f"K{m}")))
     manual.buttons += [
         Button(f"b{m}Atras", "<<  ATRÁS", x0, 146, 180, 104, "azul",
@@ -136,15 +136,27 @@ ajustes = Page("ajustes", 2, "AJUSTES")
 ajustes.buttons.append(Button("bVolver", "VOLVER", 640, 8, 145, 48, "gris", release="page main"))
 ajustes.texts.append(Text("tMsg", 250, 12, 380, 40, 0, "", field=False, xcen=0, color=AMBER, glob=True))
 ajustes.labels += [(330, 70, "MOTOR 1", 24, MUTED), (580, 70, "MOTOR 2", 24, MUTED)]
-ROWS = [("D", "Distancia (pulg)", "0.500"), ("R", "Retroceso (pulg)", "0.000"),
+ROWS = [("D", "Distancia (pulg)", "0.5000"), ("R", "Retroceso (pulg)", "0.0000"),
         ("V", "Velocidad (µs)", "400"), ("PI", "Pausa al inicio (ms)", "0"),
         ("PF", "Pausa al final (ms)", "0")]
+FINE = ("D", "R")      # en pulgadas: con botones - / + de media milésima a los lados
+STEP_IN = "0.0005"
 for i, (k, label, init) in enumerate(ROWS):
     y = 100 + i * 56
     ajustes.panels.append((20, y, 760, 50))
     ajustes.labels.append((34, y + 13, label, 22, TXT))
     for m, x in ((1, 290), (2, 540)):
-        ajustes.texts.append(Text(f"t{k}{m}", x, y + 4, 230, 42, 1, init, maxl=8, keyboard=True, glob=True))
+        if k in FINE:
+            # El ESP32 suma (la Nextion no tiene decimales), guarda y reenvía el campo
+            ajustes.buttons += [
+                Button(f"b{k}{m}Menos", "−", x, y, 52, 50, "gris", release=cmd(f"ADJ {k}{m} -{STEP_IN}")),
+                Button(f"b{k}{m}Mas", "+", x + 178, y, 52, 50, "gris", release=cmd(f"ADJ {k}{m} {STEP_IN}")),
+            ]
+            ajustes.texts.append(Text(f"t{k}{m}", x + 56, y + 4, 118, 42, 1, init, maxl=8,
+                                      keyboard=True, glob=True))
+        else:
+            ajustes.texts.append(Text(f"t{k}{m}", x, y + 4, 230, 42, 1, init, maxl=8,
+                                      keyboard=True, glob=True))
 
 SET_LINE = []
 for m in (1, 2):
@@ -295,6 +307,10 @@ def write_guide(path):
         else:
             a("La página **no** manda nada al cargarse: sus campos son globales y conservan lo "
               "que se tecleó.\n")
+        if p is ajustes:
+            a(f"Los botones **-** y **+** de distancia y retroceso suman o restan {STEP_IN}\" al "
+              "valor **guardado** y lo guardan al momento (como los de la web), sin tocar GUARDAR. "
+              "Si ese campo tenía algo tecleado sin guardar, se reemplaza por el resultado.\n")
         a("**Textos:**\n")
         a("| objname | x | y | w | h | font | pco | xcen | txt inicial | txt_maxl | teclado / vscope |")
         a("|---|---|---|---|---|---|---|---|---|---|---|")

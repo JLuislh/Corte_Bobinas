@@ -87,8 +87,8 @@ printh 0A
 | objname | x | y | w | h | font | pco | xcen | txt inicial | txt_maxl | teclado / vscope |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `tEstado` | 330 | 10 | 450 | 44 | 1 | 65061 | 1 | `LISTO` | 24 | — |
-| `tPos1` | 40 | 112 | 330 | 84 | 2 | 61310 | 1 | `0.000` | 24 | — |
-| `tPos2` | 430 | 112 | 330 | 84 | 2 | 61310 | 1 | `0.000` | 24 | — |
+| `tPos1` | 40 | 112 | 330 | 84 | 2 | 61310 | 1 | `0.0000` | 24 | — |
+| `tPos2` | 430 | 112 | 330 | 84 | 2 | 61310 | 1 | `0.0000` | 24 | — |
 | `tMsg` | 20 | 222 | 560 | 34 | 0 | 65061 | 0 | `` | 24 | — |
 | `tAC` | 640 | 222 | 140 | 34 | 0 | 61310 | 1 | `APAGADO` | 24 | — |
 
@@ -168,9 +168,9 @@ printh 0A
 
 | objname | x | y | w | h | font | pco | xcen | txt inicial | txt_maxl | teclado / vscope |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `tPos1` | 170 | 74 | 210 | 54 | 1 | 61310 | 1 | `0.000` | 24 | — |
+| `tPos1` | 170 | 74 | 210 | 54 | 1 | 61310 | 1 | `0.0000` | 24 | — |
 | `tPaso1` | 148 | 278 | 114 | 56 | 1 | 61310 | 1 | `0.100` | 8 | keybdB · global |
-| `tPos2` | 560 | 74 | 210 | 54 | 1 | 61310 | 1 | `0.000` | 24 | — |
+| `tPos2` | 560 | 74 | 210 | 54 | 1 | 61310 | 1 | `0.0000` | 24 | — |
 | `tPaso2` | 538 | 278 | 114 | 56 | 1 | 61310 | 1 | `0.100` | 8 | keybdB · global |
 | `tMsg` | 30 | 435 | 740 | 34 | 0 | 65061 | 0 | `` | 24 | — |
 
@@ -330,15 +330,17 @@ Atributos de la página: `sta` = **image**, `pic` = **4**.
 
 La página **no** manda nada al cargarse: sus campos son globales y conservan lo que se tecleó.
 
+Los botones **-** y **+** de distancia y retroceso suman o restan 0.0005" al valor **guardado** y lo guardan al momento (como los de la web), sin tocar GUARDAR. Si ese campo tenía algo tecleado sin guardar, se reemplaza por el resultado.
+
 **Textos:**
 
 | objname | x | y | w | h | font | pco | xcen | txt inicial | txt_maxl | teclado / vscope |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `tMsg` | 250 | 12 | 380 | 40 | 0 | 65061 | 0 | `` | 24 | global |
-| `tD1` | 290 | 104 | 230 | 42 | 1 | 61310 | 1 | `0.500` | 8 | keybdB · global |
-| `tD2` | 540 | 104 | 230 | 42 | 1 | 61310 | 1 | `0.500` | 8 | keybdB · global |
-| `tR1` | 290 | 160 | 230 | 42 | 1 | 61310 | 1 | `0.000` | 8 | keybdB · global |
-| `tR2` | 540 | 160 | 230 | 42 | 1 | 61310 | 1 | `0.000` | 8 | keybdB · global |
+| `tD1` | 346 | 104 | 118 | 42 | 1 | 61310 | 1 | `0.5000` | 8 | keybdB · global |
+| `tD2` | 596 | 104 | 118 | 42 | 1 | 61310 | 1 | `0.5000` | 8 | keybdB · global |
+| `tR1` | 346 | 160 | 118 | 42 | 1 | 61310 | 1 | `0.0000` | 8 | keybdB · global |
+| `tR2` | 596 | 160 | 118 | 42 | 1 | 61310 | 1 | `0.0000` | 8 | keybdB · global |
 | `tV1` | 290 | 216 | 230 | 42 | 1 | 61310 | 1 | `400` | 8 | keybdB · global |
 | `tV2` | 540 | 216 | 230 | 42 | 1 | 61310 | 1 | `400` | 8 | keybdB · global |
 | `tPI1` | 290 | 272 | 230 | 42 | 1 | 61310 | 1 | `0` | 8 | keybdB · global |
@@ -353,6 +355,14 @@ Todos con `picc` = 4, `ycen` = 1.
 | objname | x | y | w | h | Se ve como |
 |---|---|---|---|---|---|
 | `bVolver` | 640 | 8 | 145 | 48 | VOLVER |
+| `bD1Menos` | 290 | 100 | 52 | 50 | − |
+| `bD1Mas` | 468 | 100 | 52 | 50 | + |
+| `bD2Menos` | 540 | 100 | 52 | 50 | − |
+| `bD2Mas` | 718 | 100 | 52 | 50 | + |
+| `bR1Menos` | 290 | 156 | 52 | 50 | − |
+| `bR1Mas` | 468 | 156 | 52 | 50 | + |
+| `bR2Menos` | 540 | 156 | 52 | 50 | − |
+| `bR2Mas` | 718 | 156 | 52 | 50 | + |
 | `bGuardar` | 20 | 388 | 180 | 84 | GUARDAR |
 | `bDescartar` | 210 | 388 | 170 | 84 | DESCARTAR |
 | `bMemG1` | 470 | 388 | 98 | 38 | MEM 1 |
@@ -366,6 +376,62 @@ Todos con `picc` = 4, `ycen` = 1.
 
 ```
 page main
+```
+
+`bD1Menos`: **Touch Release Event**
+
+```
+prints "ADJ D1 -0.0005",0
+printh 0A
+```
+
+`bD1Mas`: **Touch Release Event**
+
+```
+prints "ADJ D1 0.0005",0
+printh 0A
+```
+
+`bD2Menos`: **Touch Release Event**
+
+```
+prints "ADJ D2 -0.0005",0
+printh 0A
+```
+
+`bD2Mas`: **Touch Release Event**
+
+```
+prints "ADJ D2 0.0005",0
+printh 0A
+```
+
+`bR1Menos`: **Touch Release Event**
+
+```
+prints "ADJ R1 -0.0005",0
+printh 0A
+```
+
+`bR1Mas`: **Touch Release Event**
+
+```
+prints "ADJ R1 0.0005",0
+printh 0A
+```
+
+`bR2Menos`: **Touch Release Event**
+
+```
+prints "ADJ R2 -0.0005",0
+printh 0A
+```
+
+`bR2Mas`: **Touch Release Event**
+
+```
+prints "ADJ R2 0.0005",0
+printh 0A
 ```
 
 `bGuardar`: **Touch Release Event**
