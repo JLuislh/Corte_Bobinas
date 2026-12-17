@@ -13,7 +13,12 @@ void requestEmergencyStop();
 void setAcMotor(bool on);
 bool isAcMotorOn();
 
+// Pulgadas como en un calibrador: 4 decimales y el último solo 0 o 5 (medias milésimas).
+inline float roundHalfThou(float in) { return roundf(in * 2000.0f) / 2000.0f; }
+inline void fmtInches(char *out, size_t n, float in) { snprintf(out, n, "%.4f", roundHalfThou(in)); }
+
 // Ajustes persistentes (NVS). Mismo significado que los campos de la web.
+// Distancia y retroceso se redondean a 0.0005".
 enum Setting : uint8_t {
     SET_DIST1, SET_RET1, SET_SPEED1, SET_DSTART1, SET_DEND1,
     SET_DIST2, SET_RET2, SET_SPEED2, SET_DSTART2, SET_DEND2,

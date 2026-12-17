@@ -59,7 +59,7 @@ Todos son **Text**. Dales un `txt_maxl` suficiente: 24 basta para todos.
 
 | Página | Objeto | Contenido |
 |---|---|---|
-| main | `tPos1`, `tPos2` | Posición de cada motor en pulgadas, 3 decimales |
+| main | `tPos1`, `tPos2` | Posición de cada motor en pulgadas, 4 decimales (el último 0 o 5: medias milésimas) |
 | main | `tEstado` | `LISTO`, `EN CICLO`, `REGRESANDO A CERO`, `BUSCANDO CERO`, `MOVIMIENTO MANUAL`, `PARO DE EMERGENCIA` |
 | main | `tAC` | `ENCENDIDO` / `APAGADO` (motor AC) |
 | main | `tMsg` | Avisos de 4 s ("Memoria 1 guardada", "Ignorado: en movimiento"…; máx. 24 caracteres) |

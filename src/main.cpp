@@ -71,10 +71,10 @@ bool applySetting(Setting s, float v) {
     if (s >= SET_COUNT || isnan(v) || isinf(v) || v < 0) return false;
     const char *key = SETTING_KEY[s];
     switch (s) {
-    case SET_DIST1:   autoDistance_inches = v;  pref.putFloat(key, v); break;
-    case SET_DIST2:   autoDistance2_inches = v; pref.putFloat(key, v); break;
-    case SET_RET1:    retract_inches = v;       pref.putFloat(key, v); break;
-    case SET_RET2:    retract2_inches = v;      pref.putFloat(key, v); break;
+    case SET_DIST1:   autoDistance_inches = v = roundHalfThou(v);  pref.putFloat(key, v); break;
+    case SET_DIST2:   autoDistance2_inches = v = roundHalfThou(v); pref.putFloat(key, v); break;
+    case SET_RET1:    retract_inches = v = roundHalfThou(v);       pref.putFloat(key, v); break;
+    case SET_RET2:    retract2_inches = v = roundHalfThou(v);      pref.putFloat(key, v); break;
     case SET_SPEED1:
     case SET_SPEED2: {
         int us = (int)lroundf(v);
@@ -155,8 +155,8 @@ static void processCommands() {
         case CMD_START_BOTH:
             // Solo aplica distancias si realmente arranca (START en marcha no hace nada)
             if (currentState == IDLE && currentState2 == IDLE2) {
-                if (!isnan(c.a)) autoDistance_inches = c.a;
-                if (!isnan(c.b)) autoDistance2_inches = c.b;
+                if (!isnan(c.a)) autoDistance_inches = roundHalfThou(c.a);
+                if (!isnan(c.b)) autoDistance2_inches = roundHalfThou(c.b);
                 startBothMotors();
             }
             break;
@@ -305,6 +305,9 @@ void setup() {
     // 5. WiFi sin bloquear: los botones físicos y el paro de emergencia funcionan
     //    aunque no haya red. La conexión y el OTA se completan desde loop().
     WiFi.mode(WIFI_STA);
+    // Sin ahorro de energía: con él la radio duerme entre beacons y las pausas cortan
+    // el OTA (ArduinoOTA aborta si no recibe datos en ~1 s). La máquina va a la red.
+    WiFi.setSleep(false);
     WiFi.setAutoReconnect(true);
     if (!WiFi.config(IPAddress(WIFI_STATIC_IP), IPAddress(WIFI_GATEWAY),
                      IPAddress(WIFI_SUBNET), IPAddress(WIFI_DNS))) {
@@ -330,6 +333,9 @@ void setup() {
         else if (error == OTA_CONNECT_ERROR) Serial.println("Connect Failed");
         else if (error == OTA_RECEIVE_ERROR) Serial.println("Receive Failed");
         else if (error == OTA_END_ERROR) Serial.println("End Failed");
+        // Si el envío se corta, ArduinoOTA deja la actualización abierta y cada intento
+        // siguiente falla en Update.begin() hasta reiniciar: cerrarla aquí.
+        if (Update.isRunning()) Update.abort();
     });
 
     // 6. WebSocket y endpoints
