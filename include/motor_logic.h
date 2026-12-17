@@ -30,6 +30,10 @@ extern volatile unsigned long delay_at_start2_ms;
 
 extern volatile float autoDistance_inches;
 extern volatile float autoDistance2_inches;
+// Retroceso del ciclo: al llegar al final regresa solo esta distancia y vuelve a avanzar
+// (trabaja entre dist - retroceso y dist). 0 o >= dist = regresa hasta el cero.
+extern volatile float retract_inches;
+extern volatile float retract2_inches;
 
 extern volatile bool emergencyStop;
 

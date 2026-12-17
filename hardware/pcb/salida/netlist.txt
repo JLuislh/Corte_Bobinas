@@ -1,0 +1,28 @@
+# Generado por generar_pcb.py
+5V         J1.+5V, J2.+5V, J7.SSR+, J6.+5V, U4.OUT+, D1.A
+5V_ESP     U1.5V, D1.K
+BTN_AC     U1.IO5, J5.AC
+DIR-       U5.8C, J1.DIR-
+DIR1       U1.IO32, U5.8B
+DIR2       U1.IO26, U5.5B
+DIR2-      U5.5C, J2.DIR-
+EMERG      U1.IO18, J5.EMER
+EN1        U1.IO25, U5.6B
+EN2        U1.IO14, U5.3B
+ENA-       U5.6C, J1.ENA-
+ENA2-      U5.3C, J2.ENA-
+GND        U1.GND, U5.GND, J3.GND, J4.GND, J5.GND, J6.GND, U4.IN-, U4.OUT-
+HMI_RX     U1.IO4, J6.TX
+HMI_TX     U1.IO15, J6.RX
+HOME       U1.IO19, J5.HOME
+LIM1       U1.IO23, J4.LIM1
+LIM2       U1.IO22, J4.LIM2
+PUL-       U5.7C, J1.PUL-
+PUL2-      U5.4C, J2.PUL-
+SSR        U1.IO12, U5.2B
+SSR-       U5.2C, J7.SSR-
+START      U1.IO16, J5.START
+STEP1      U1.IO33, U5.7B
+STEP2      U1.IO27, U5.4B
+STOP       U1.IO17, J5.STOP
+VMOT       J3.+24V, U4.IN+
